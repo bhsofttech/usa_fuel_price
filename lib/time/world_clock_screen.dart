@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:usa_gas_price/controller/google_ads_controller.dart';
 import 'package:usa_gas_price/time/favorite_screen.dart';
 import 'package:usa_gas_price/widgets/time_card.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 import '../controller/time_controller.dart';
 
@@ -35,26 +36,29 @@ class WorldClockScreen extends StatelessWidget {
       'name': 'Africa',
     },
   ];
-  final Color primaryBlue = const Color(0xFF007AFF);
+  final Color primaryBlue = AppColors.brick;
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: continents.length,
       child: Scaffold(
+        backgroundColor: AppColors.cream,
         appBar: AppBar(
+          backgroundColor: AppColors.ink,
+          elevation: 0,
+          centerTitle: true,
           title: Text(
             'World Clock',
-            style: TextStyle(
-              color: primaryBlue,
-              fontFamily: "SF Pro Display",
+            style: AppTextStyles.display(
+              color: Colors.white,
               fontSize: 18.0,
               fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
             ),
           ),
+          iconTheme: const IconThemeData(color: Colors.white),
           actions: [
             IconButton(
-              icon: const Icon(Icons.favorite_rounded, color: Colors.red),
+              icon: const Icon(Icons.favorite_rounded, color: AppColors.appBarAction),
               onPressed: () => Get.to(() => const FavoritesPage(),
                   transition: Transition.cupertino),
               tooltip: 'Favorites',
@@ -68,23 +72,19 @@ class WorldClockScreen extends StatelessWidget {
               TabBar(
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
-                indicatorColor: primaryBlue,
-                labelColor: primaryBlue,
-                unselectedLabelColor: Colors.black,
+                indicatorColor: AppColors.brick,
+                labelColor: AppColors.brick,
+                unselectedLabelColor: AppColors.textMuted,
                 dividerColor: Colors.transparent,
-                labelStyle: const TextStyle(
-                  color: Colors.black,
-                  fontFamily: "SF Pro Display",
-                  fontSize: 16.0,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.5,
+                labelStyle: AppTextStyles.display(
+                  color: AppColors.brick,
+                  fontSize: 15.0,
+                  fontWeight: FontWeight.w600,
                 ),
-                unselectedLabelStyle: const TextStyle(
-                  color: Colors.black,
-                  fontFamily: "SF Pro Display",
+                unselectedLabelStyle: AppTextStyles.body(
+                  color: AppColors.textMuted,
                   fontSize: 14.0,
-                  fontWeight: FontWeight.w400,
-                  letterSpacing: 0.5,
+                  fontWeight: FontWeight.w500,
                 ),
                 tabs: continents.map((e) => Tab(text: e['name'])).toList(),
               ),

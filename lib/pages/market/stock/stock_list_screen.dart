@@ -5,6 +5,7 @@ import 'package:usa_gas_price/controller/google_ads_controller.dart';
 
 import 'package:usa_gas_price/controller/stock_controller.dart';
 import 'package:usa_gas_price/widgets/svg_icon_widget.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class StockListScreen extends StatefulWidget {
   final String url;
@@ -104,69 +105,44 @@ class _StockListScreenState extends State<StockListScreen>
     double colWidth = (screenWidth / 5).clamp(minWidth, 160);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F4F7),
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
-        child: AppBar(
-          leadingWidth: 50,
-          backgroundColor: Colors.white.withOpacity(0.95),
-          elevation: 0,
-          systemOverlayStyle: SystemUiOverlayStyle.dark,
-          centerTitle: true,
-          title: Text(
-            "Stock List".toUpperCase(),
-            style: TextStyle(
-              color: primaryBlue,
-              fontFamily: "SF Pro Display",
-              fontSize: 16.0,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
+      backgroundColor: AppColors.cream,
+      appBar: AppBar(
+        leadingWidth: 50,
+        backgroundColor: AppColors.ink,
+        elevation: 0,
+        centerTitle: true,
+        title: Text(
+          "Stock List",
+          style: AppTextStyles.display(
+            color: Colors.white,
+            fontSize: 18.0,
+            fontWeight: FontWeight.w600,
           ),
-          iconTheme: IconThemeData(color: primaryBlue),
-          flexibleSpace: Container(
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.95),
-              border: const Border(
-                bottom: BorderSide(
-                  color: Color(0xFFE5E5EA),
-                  width: 0.33,
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.swipe_outlined,
+                  size: 16,
+                  color: AppColors.goldTint,
                 ),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.03),
-                  blurRadius: 6,
-                  offset: const Offset(0, 1),
+                const SizedBox(width: 4),
+                Text(
+                  'Scroll',
+                  style: AppTextStyles.body(
+                    fontSize: 12,
+                    color: AppColors.goldTint,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
           ),
-          actions: [
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.swipe_outlined,
-                    size: 16,
-                    color: primaryBlue,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Scroll',
-                    style: TextStyle(
-                      fontFamily: "SF Pro Text",
-                      fontSize: 12,
-                      color: primaryBlue,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
+        ],
       ),
       body: SafeArea(
         child: FadeTransition(

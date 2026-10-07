@@ -29,6 +29,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
+    ndkVersion = "28.2.13676358"
     namespace "com.bhinfotech.usafuelprice"
     compileSdkVersion 36
 

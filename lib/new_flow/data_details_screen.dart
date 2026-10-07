@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:usa_gas_price/controller/update_controller.dart';
-
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class DataDetailsScreen extends StatefulWidget {
   final String endPoint;
@@ -19,11 +19,11 @@ class _DataDetailsScreenState extends State<DataDetailsScreen> {
   final UpdateController _updateController = Get.find();
   FirebaseAnalytics analytics = FirebaseAnalytics.instance;
 
-  final Color primaryBlue = const Color(0xFF007AFF);
-  final Color backgroundGray = const Color(0xFFF2F2F7);
-  final Color cardWhite = const Color(0xFFFFFFFF);
-  final Color textPrimary = const Color(0xFF1C1C1E);
-  final Color textSecondary = const Color(0xFF8E8E93);
+  final Color primaryBlue = AppColors.brick;
+  final Color backgroundGray = AppColors.cream;
+  final Color cardWhite = AppColors.card;
+  final Color textPrimary = AppColors.ink;
+  final Color textSecondary = AppColors.textMuted;
 
   @override
   void initState() {
@@ -39,41 +39,25 @@ class _DataDetailsScreenState extends State<DataDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundGray,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
-        child: AppBar(
-          backgroundColor: cardWhite.withOpacity(0.95),
-          elevation: 0,
-          systemOverlayStyle: SystemUiOverlayStyle.dark,
-          centerTitle: true,
-          title: Text(
-            widget.title.toUpperCase(),
-            style: TextStyle(
-              color: primaryBlue,
-              fontFamily: "SF Pro Display",
-              fontSize: 16.0,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios_new_rounded,
-                color: primaryBlue, size: 20),
-            onPressed: () => Get.back(),
-          ),
-          flexibleSpace: Container(
-            decoration: BoxDecoration(
-              color: cardWhite.withOpacity(0.95),
-              border: const Border(
-                bottom: BorderSide(
-                  color: Color(0xFFE5E5EA),
-                  width: 0.33,
-                ),
-              ),
-            ),
+      backgroundColor: AppColors.cream,
+      appBar: AppBar(
+        backgroundColor: AppColors.ink,
+        elevation: 0,
+        centerTitle: true,
+        title: Text(
+          widget.title,
+          style: AppTextStyles.display(
+            color: Colors.white,
+            fontSize: 18.0,
+            fontWeight: FontWeight.w600,
           ),
         ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+              color: Colors.white, size: 20),
+          onPressed: () => Get.back(),
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: SafeArea(
         child: Obx(
@@ -184,17 +168,17 @@ class _DataDetailsScreenState extends State<DataDetailsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
         color: isHeader
-            ? primaryBlue.withOpacity(0.08)
+            ? AppColors.brick.withOpacity(0.08)
             : isEven
                 ? Colors.transparent
-                : backgroundGray.withOpacity(0.5),
-        border: Border(
+                : AppColors.cream.withOpacity(0.5),
+        border: const Border(
           bottom: BorderSide(
-            color: const Color(0xFFE5E5EA),
+            color: AppColors.line,
             width: 0.5,
           ),
           right: BorderSide(
-            color: const Color(0xFFE5E5EA),
+            color: AppColors.line,
             width: 0.5,
           ),
         ),
@@ -203,22 +187,18 @@ class _DataDetailsScreenState extends State<DataDetailsScreen> {
         title,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontWeight: isHeader
-              ? FontWeight.bold
-              : (isFirstColumn ? FontWeight.w600 : FontWeight.w500),
-          fontSize: isHeader ? 12.5 : 12,
-          fontFamily: isHeader ? "SF Pro Display" : "SF Pro Text",
-          letterSpacing: -0.2,
-          color: isHeader
-              ? primaryBlue
-              : isFirstColumn
-                  ? textPrimary
-                  : textPrimary.withOpacity(0.8),
-        ),
+        style: isHeader
+            ? AppTextStyles.eyebrow(
+                color: AppColors.brick,
+                fontSize: 12.0,
+                fontWeight: FontWeight.bold,
+              )
+            : AppTextStyles.tabularPrice(
+                fontSize: 12.5,
+                fontWeight: isFirstColumn ? FontWeight.w600 : FontWeight.w400,
+                color: AppColors.ink,
+              ),
       ),
     );
   }
 }
-
-

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:usa_gas_price/model/time_info.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class TimeCard extends StatelessWidget {
   final Timeinfo item;
@@ -84,7 +84,7 @@ class TimeCard extends StatelessWidget {
                       Text(
                         item.country.toUpperCase(),
                         style: textTheme.bodySmall?.copyWith(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.w400,
                           color: colorScheme.onSurfaceVariant,
                           letterSpacing: 0.3,
@@ -106,6 +106,7 @@ class TimeCard extends StatelessWidget {
                         fontWeight: FontWeight.w400,
                         color: colorScheme.onSurface,
                         letterSpacing: -0.5,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     if (amPm.isNotEmpty)
@@ -114,7 +115,7 @@ class TimeCard extends StatelessWidget {
                         child: Text(
                           amPm,
                           style: textTheme.bodySmall?.copyWith(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w400,
                             color: colorScheme.onSurfaceVariant,
                           ),
@@ -123,20 +124,25 @@ class TimeCard extends StatelessWidget {
                   ],
                 ),
 
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
 
-                // Action
-                InkWell(
-                  onTap: onFavTap,
-                  borderRadius: BorderRadius.circular(15),
-                  child: Padding(
-                    padding: const EdgeInsets.all(6.0),
-                    child: Icon(
-                      isFav ? Icons.favorite : Icons.favorite_border,
-                      color: isFav
-                          ? const Color(0xFFFF3B30)
-                          : colorScheme.onSurfaceVariant.withOpacity(0.4),
-                      size: 24,
+                // Action - min 48x48dp touch target with WCAG compliant contrast
+                Semantics(
+                  button: true,
+                  label: isFav ? 'Remove from favorites' : 'Add to favorites',
+                  child: InkWell(
+                    onTap: onFavTap,
+                    borderRadius: BorderRadius.circular(24),
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        isFav ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                        color: isFav
+                            ? AppColors.brick
+                            : AppColors.iconMuted,
+                        size: 24,
+                      ),
                     ),
                   ),
                 ),

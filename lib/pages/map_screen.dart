@@ -6,6 +6,7 @@ import 'package:usa_gas_price/model/gas_info.dart';
 import 'package:path_drawing/path_drawing.dart';
 import 'package:usa_gas_price/controller/google_ads_controller.dart';
 import 'package:usa_gas_price/pages/national_gas_price.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 import 'package:usa_gas_price/time/time_setup_screen.dart';
 import 'package:xml/xml.dart';
 
@@ -18,8 +19,8 @@ class GasMapHitTestApp extends StatefulWidget {
 
 class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
   final GasController _gasController = Get.find<GasController>();
-  final Color primaryBlue = const Color(0xFF007AFF);
-  final Color darkBlue = const Color(0xFF0A4B9A);
+  final Color primaryBlue = AppColors.brick;
+  final Color darkBlue = AppColors.ink;
   Map<String, Path> statePaths = {};
   String? hoveredState = "TX";
   Offset tooltipPos = Offset.zero;
@@ -150,34 +151,25 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F5F7), // Softer modern grey background
+      backgroundColor: AppColors.cream,
       appBar: AppBar(
         leadingWidth: 50,
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.ink,
         elevation: 0,
         centerTitle: true,
         title: Text(
-          "USA Fuel Prices".toUpperCase(),
-          style: TextStyle(
-            color: primaryBlue,
-            fontFamily: "SF Pro Display",
-            fontSize: 16.0, // Reduced font size as requested
+          "USA Fuel Prices",
+          style: AppTextStyles.display(
+            color: Colors.white,
+            fontSize: 18.0,
             fontWeight: FontWeight.w600,
-            letterSpacing: 0.5,
           ),
         ),
-        iconTheme: IconThemeData(color: darkBlue),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1.0),
-          child: Container(
-            color: Colors.grey.shade200,
-            height: 1.0,
-          ),
-        ),
+        iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           IconButton(
             icon: const Icon(Icons.access_time_outlined,
-                color: Color(0xFF007AFF)),
+                color: AppColors.goldTint),
             onPressed: () => Get.to(() => const TimeSetupScreen()),
           ),
         ],
@@ -208,11 +200,10 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
                               const SizedBox(height: 16),
                               Text(
                                 "Loading Fuel Prices...",
-                                style: TextStyle(
-                                  color: darkBlue.withOpacity(0.8),
+                                style: AppTextStyles.body(
+                                  color: AppColors.textMuted,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
-                                  fontFamily: "SF Pro Text",
                                 ),
                               ),
                             ],
@@ -227,24 +218,22 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
                             children: [
                               Text(
                                 "Interactive Map",
-                                style: TextStyle(
+                                style: AppTextStyles.display(
                                   fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  color: darkBlue,
-                                  letterSpacing: 0.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.ink,
                                 ),
                               ),
                               Row(
                                 children: [
-                                  Icon(Icons.touch_app,
+                                  const Icon(Icons.touch_app,
                                       size: 16,
-                                      color: primaryBlue.withOpacity(0.8)),
+                                      color: AppColors.brick),
                                   const SizedBox(width: 4),
                                   Text(
                                     "Tap a state to check prices",
-                                    style: TextStyle(
-                                      color: primaryBlue.withOpacity(0.9),
-                                      fontFamily: "SF Pro Text",
+                                    style: AppTextStyles.eyebrow(
+                                      color: AppColors.brick,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -308,11 +297,10 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
                           const SizedBox(height: 12),
                           Text(
                             "Averages Overview",
-                            style: TextStyle(
+                            style: AppTextStyles.display(
                               fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              color: darkBlue,
-                              letterSpacing: 0.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.ink,
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -366,14 +354,14 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.line, width: 1.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withOpacity(0.04),
             blurRadius: 10,
-            offset: const Offset(0, 4),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -382,14 +370,14 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
         children: [
           Row(
             children: [
-              Icon(Icons.location_on, size: 16, color: primaryBlue),
+              Icon(Icons.location_on, size: 18, color: AppColors.brick),
               const SizedBox(width: 4),
               Text(
                 gas.city,
-                style: const TextStyle(
+                style: AppTextStyles.display(
                     fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1C1C1E)),
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink),
               ),
             ],
           ),
@@ -397,11 +385,11 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildPriceItem('Regular', gas.regular, const Color(0xFF34C759)),
+              _buildPriceItem('Regular', gas.regular, AppColors.sage),
               _buildPriceItem(
-                  'Mid-Grade', gas.midGrade, const Color(0xFFFFCC00)),
-              _buildPriceItem('Premium', gas.premium, const Color(0xFFFF9500)),
-              _buildPriceItem('Diesel', gas.diesel, const Color(0xFFFF3B30)),
+                  'Mid-Grade', gas.midGrade, AppColors.gold),
+              _buildPriceItem('Premium', gas.premium, AppColors.brick),
+              _buildPriceItem('Diesel', gas.diesel, AppColors.brickDark),
             ],
           ),
         ],
@@ -425,20 +413,20 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
             const SizedBox(width: 4),
             Text(
               label,
-              style: const TextStyle(
-                  fontSize: 11,
-                  color: Color(0xFF8E8E93),
-                  fontWeight: FontWeight.w500),
+              style: AppTextStyles.eyebrow(
+                  fontSize: 12,
+                  color: AppColors.textMuted,
+                  fontWeight: FontWeight.w600),
             ),
           ],
         ),
         const SizedBox(height: 4),
         Text(
           displayPrice,
-          style: const TextStyle(
-              fontSize: 14,
+          style: AppTextStyles.tabularPrice(
+              fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF1C1C1E)),
+              color: AppColors.ink),
         ),
       ],
     );
@@ -449,9 +437,9 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.line),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.03),
@@ -463,23 +451,23 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(Icons.map_outlined, size: 32, color: Colors.grey.shade400),
+          Icon(Icons.map_outlined, size: 36, color: AppColors.textMuted.withOpacity(0.6)),
           const SizedBox(height: 12),
           Text(
             "No State Selected",
-            style: TextStyle(
+            style: AppTextStyles.display(
               fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: darkBlue.withOpacity(0.7),
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             "Tap on any state on the map to view its fuel prices.",
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey.shade600,
+            style: AppTextStyles.body(
+              fontSize: 14,
+              color: AppColors.textMuted,
             ),
           ),
         ],
@@ -518,14 +506,14 @@ class _MapPainter extends CustomPainter {
     paths.forEach((id, path) {
       final gas = gasData[id];
       paint.color = (id == highlight)
-          ? const Color(0xFF007AFF).withOpacity(0.8)
+          ? AppColors.gold
           : gas != null
               ? _getColorForPrice(double.tryParse(gas.regular
                       .toString()
                       .replaceAll('\$', '')
                       .replaceAll(',', '')) ??
                   0)
-              : const Color(0xFFE5E5EA);
+              : AppColors.markerUnselected;
 
       canvas.drawPath(path, paint);
       canvas.drawPath(
@@ -541,10 +529,10 @@ class _MapPainter extends CustomPainter {
   }
 
   Color _getColorForPrice(double price) {
-    if (price < 3.0) return const Color(0xFF34C759);
-    if (price < 3.5) return const Color(0xFFFFCC00);
-    if (price < 4.0) return const Color(0xFFFF9500);
-    return const Color(0xFFFF3B30);
+    if (price < 3.0) return AppColors.sage;
+    if (price < 3.5) return AppColors.gold;
+    if (price < 4.0) return const Color(0xFFD97736);
+    return AppColors.brick;
   }
 
   @override

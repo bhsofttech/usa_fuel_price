@@ -9,7 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
-
+import 'package:usa_gas_price/controller/google_ads_controller.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 List<StockData>? cachedbLargeCapStocksFuture;
 List<StockData>? cachedbLossStocksFuture;
@@ -19,8 +20,7 @@ List<StockData>? cachedbETFFuture;
 List<StockData>? cachedbfuturesFuture;
 List<StockData>? cachedbForexFuture;
 
-
-const bool isTestMode = true;
+const bool isTestMode = false;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,10 +29,12 @@ void main() async {
   tz.initializeTimeZones();
 
   MobileAds.instance.initialize();
+  Get.put(GoogleAdsController(), permanent: true);
 
-  runApp(const GetMaterialApp(
+  runApp(GetMaterialApp(
     debugShowCheckedModeBanner: false,
-    home: SplashScreen(),
+    theme: buildAppTheme(),
+    home: const SplashScreen(),
   ));
 }
 
@@ -232,14 +234,9 @@ enum CountryList {
 }
 
 Future<bool> checkConnection() async {
-  var connectivityResult = await (Connectivity().checkConnectivity());
-
-  if (connectivityResult.first == ConnectivityResult.mobile) {
-    return true;
-  } else if (connectivityResult.first == ConnectivityResult.wifi) {
-    return true;
-  }
-  return false;
+  List<ConnectivityResult> connectivityResult =
+      await Connectivity().checkConnectivity();
+  return !connectivityResult.contains(ConnectivityResult.none);
 }
 
 String convertDate({required String date}) {

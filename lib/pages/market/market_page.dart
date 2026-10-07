@@ -10,6 +10,7 @@ import 'package:usa_gas_price/pages/market/futures/futures_screen.dart';
 import 'package:usa_gas_price/pages/market/indices/indices_screen.dart';
 import 'package:usa_gas_price/pages/market/stock/stock_categories.dart';
 import 'package:usa_gas_price/time/time_setup_screen.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class MarketPage extends StatefulWidget {
   const MarketPage({super.key});
@@ -19,7 +20,7 @@ class MarketPage extends StatefulWidget {
 }
 
 class _MarketPageState extends State<MarketPage> with TickerProviderStateMixin {
-  final Color primaryBlue = const Color(0xFF007AFF);
+  final Color primaryBlue = AppColors.brick;
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
@@ -64,56 +65,31 @@ class _MarketPageState extends State<MarketPage> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F4F7),
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
-        child: AppBar(
-          leadingWidth: 50,
-          backgroundColor: Colors.white.withOpacity(0.95),
-          elevation: 0,
-          systemOverlayStyle: SystemUiOverlayStyle.dark,
-          centerTitle: true,
-          title: Text(
-            "USA Stock Markets".toUpperCase(),
-            style: TextStyle(
-              color: primaryBlue,
-              fontFamily: "SF Pro Display",
-              fontSize: 16.0,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          actions: [
-            IconButton(
-              icon: const Icon(
-                Icons.access_time_outlined,
-                color: Color(0xFF007AFF),
-              ),
-              onPressed: () {
-                Get.to(() => const TimeSetupScreen());
-              },
-            ).paddingOnly(bottom: 5),
-          ],
-          iconTheme: IconThemeData(color: primaryBlue),
-          flexibleSpace: Container(
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.95),
-              border: const Border(
-                bottom: BorderSide(
-                  color: Color(0xFFE5E5EA),
-                  width: 0.33,
-                ),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.03),
-                  blurRadius: 6,
-                  offset: const Offset(0, 1),
-                ),
-              ],
-            ),
+      backgroundColor: AppColors.cream,
+      appBar: AppBar(
+        backgroundColor: AppColors.ink,
+        elevation: 0,
+        centerTitle: true,
+        title: Text(
+          "USA Stock Markets",
+          style: AppTextStyles.display(
+            color: Colors.white,
+            fontSize: 18.0,
+            fontWeight: FontWeight.w600,
           ),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(
+              Icons.access_time_outlined,
+              color: AppColors.goldTint,
+            ),
+            onPressed: () {
+              Get.to(() => const TimeSetupScreen());
+            },
+          ).paddingOnly(bottom: 5),
+        ],
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: SafeArea(
         child: FadeTransition(
@@ -128,13 +104,10 @@ class _MarketPageState extends State<MarketPage> with TickerProviderStateMixin {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Choose a Market",
-                    style: TextStyle(
-                      color: primaryBlue.withOpacity(0.8),
-                      fontFamily: "SF Pro Text",
-                      fontSize: 14.0,
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: 0.2,
+                    "CHOOSE A MARKET",
+                    style: AppTextStyles.eyebrow(
+                      color: AppColors.textMuted,
+                      fontSize: 12.0,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -187,7 +160,7 @@ class _MarketPageState extends State<MarketPage> with TickerProviderStateMixin {
             ),
       },
       {
-        'title': 'Features',
+        'title': 'Futures',
         'icon': Icons.star_rounded,
         'color': const Color(0xFFFF3B30),
         'gradient': [const Color(0xFFFF6B6B), const Color(0xFFFF3B30)],
@@ -196,7 +169,7 @@ class _MarketPageState extends State<MarketPage> with TickerProviderStateMixin {
             ),
       },
       {
-        'title': 'Bond',
+        'title': 'Bonds',
         'icon': Icons.account_balance_rounded,
         'color': const Color(0xFF5856D6),
         'gradient': [const Color(0xFF8E8FFA), const Color(0xFF5856D6)],
@@ -264,11 +237,12 @@ class _MarketPageState extends State<MarketPage> with TickerProviderStateMixin {
         child: Container(
           height: 64,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            color: Colors.white,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            color: AppColors.card,
+            border: Border.all(color: AppColors.line, width: 1.0),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.06),
+                color: Colors.black.withOpacity(0.04),
                 blurRadius: 8,
                 spreadRadius: 0,
                 offset: const Offset(0, 2),
@@ -307,26 +281,24 @@ class _MarketPageState extends State<MarketPage> with TickerProviderStateMixin {
                 Expanded(
                   child: Text(
                     title,
-                    style: TextStyle(
-                      color: primaryBlue,
-                      fontFamily: "SF Pro Text",
+                    style: AppTextStyles.display(
+                      color: AppColors.ink,
                       fontSize: 15.0,
                       fontWeight: FontWeight.w600,
-                      letterSpacing: -0.2,
                     ),
                   ),
                 ),
                 Container(
-                  width: 20,
-                  height: 20,
+                  width: 24,
+                  height: 24,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF2F2F7),
+                    color: AppColors.cream,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.chevron_right_rounded,
-                    color: primaryBlue.withOpacity(0.4),
-                    size: 14,
+                    color: AppColors.brick,
+                    size: 18,
                   ),
                 ),
               ],

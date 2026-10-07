@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:html/parser.dart' as parser;
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class CrudeOilListScreen extends StatefulWidget {
   const CrudeOilListScreen({super.key});
@@ -82,53 +83,37 @@ class _CrudeOilListScreenState extends State<CrudeOilListScreen> {
   }
 
   Color _getChangeColor(String change) {
-    if (change.contains('+')) return Colors.green;
-    if (change.contains('-')) return Colors.red;
-    return Colors.grey;
+    if (change.contains('+')) return AppColors.sage;
+    if (change.contains('-')) return AppColors.brick;
+    return AppColors.textMuted;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundGray,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
-        child: AppBar(
-          backgroundColor: cardWhite.withOpacity(0.95),
-          elevation: 0,
-          systemOverlayStyle: SystemUiOverlayStyle.dark,
-          centerTitle: true,
-          title: Text(
-            "INTERNATIONAL CRUDE PRICES",
-            style: TextStyle(
-              color: primaryBlue,
-              fontFamily: "SF Pro Display",
-              fontSize: 16.0,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios_new_rounded,
-                color: primaryBlue, size: 20),
-            onPressed: () => Get.back(),
-          ),
-          flexibleSpace: Container(
-            decoration: BoxDecoration(
-              color: cardWhite.withOpacity(0.95),
-              border: const Border(
-                bottom: BorderSide(
-                  color: Color(0xFFE5E5EA),
-                  width: 0.33,
-                ),
-              ),
-            ),
+      backgroundColor: AppColors.cream,
+      appBar: AppBar(
+        backgroundColor: AppColors.ink,
+        elevation: 0,
+        centerTitle: true,
+        title: Text(
+          "International Crude Prices",
+          style: AppTextStyles.display(
+            color: Colors.white,
+            fontSize: 18.0,
+            fontWeight: FontWeight.w600,
           ),
         ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+              color: Colors.white, size: 20),
+          onPressed: () => Get.back(),
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: SafeArea(
         child: isLoading
-            ? Center(child: CircularProgressIndicator(color: primaryBlue))
+            ? Center(child: CircularProgressIndicator(color: AppColors.brick))
             : errorMessage.isNotEmpty
                 ? Center(child: Text(errorMessage))
                 : ListView.builder(
@@ -151,11 +136,12 @@ class _CrudeOilListScreenState extends State<CrudeOilListScreen> {
     final change = data['change'] ?? '0.00';
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        color: cardWhite,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line, width: 1.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withOpacity(0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -196,19 +182,17 @@ class _CrudeOilListScreenState extends State<CrudeOilListScreen> {
                 children: [
                   Text(
                     data['region'] ?? '',
-                    style: TextStyle(
-                      color: textPrimary,
-                      fontFamily: "SF Pro Text",
+                    style: AppTextStyles.display(
+                      color: AppColors.ink,
                       fontSize: 15.0,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
                     data['blend'] ?? '',
-                    style: TextStyle(
-                      color: textSecondary,
-                      fontFamily: "SF Pro Text",
-                      fontSize: 12.0,
+                    style: AppTextStyles.body(
+                      color: AppColors.textMuted,
+                      fontSize: 13.0,
                     ),
                   ),
                 ],
@@ -219,18 +203,16 @@ class _CrudeOilListScreenState extends State<CrudeOilListScreen> {
               children: [
                 Text(
                   data['price'] ?? 'N/A',
-                  style: TextStyle(
-                    color: textPrimary,
-                    fontFamily: "SF Pro Display",
+                  style: AppTextStyles.tabularPrice(
+                    color: AppColors.ink,
                     fontSize: 18.0,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 Text(
                   change,
-                  style: TextStyle(
+                  style: AppTextStyles.tabularPrice(
                     color: _getChangeColor(change),
-                    fontFamily: "SF Pro Text",
                     fontSize: 12.0,
                     fontWeight: FontWeight.w600,
                   ),

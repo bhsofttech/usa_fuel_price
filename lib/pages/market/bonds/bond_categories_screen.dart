@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:usa_gas_price/pages/market/bonds/bonds_screen.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class BondCategoriesScreen extends StatefulWidget {
   const BondCategoriesScreen({super.key});
@@ -71,45 +72,21 @@ class _BondCategoriesScreenState extends State<BondCategoriesScreen> with Ticker
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F4F7),
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
-        child: AppBar(
-          leadingWidth: 50,
-          backgroundColor: Colors.white.withOpacity(0.95),
-          elevation: 0,
-          systemOverlayStyle: SystemUiOverlayStyle.dark,
-          centerTitle: true,
-          title: Text(
-            "Bond Categories".toUpperCase(),
-            style: TextStyle(
-              color: primaryBlue,
-              fontFamily: "SF Pro Display",
-              fontSize: 16.0,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          iconTheme: IconThemeData(color: primaryBlue),
-          flexibleSpace: Container(
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.95),
-              border: const Border(
-                bottom: BorderSide(
-                  color: Color(0xFFE5E5EA),
-                  width: 0.33,
-                ),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.03),
-                  blurRadius: 6,
-                  offset: const Offset(0, 1),
-                ),
-              ],
-            ),
+      backgroundColor: AppColors.cream,
+      appBar: AppBar(
+        leadingWidth: 50,
+        backgroundColor: AppColors.ink,
+        elevation: 0,
+        centerTitle: true,
+        title: Text(
+          "Bond Categories",
+          style: AppTextStyles.display(
+            color: Colors.white,
+            fontSize: 18.0,
+            fontWeight: FontWeight.w600,
           ),
         ),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: SafeArea(
         child: FadeTransition(
@@ -123,13 +100,10 @@ class _BondCategoriesScreenState extends State<BondCategoriesScreen> with Ticker
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Choose a Bond Category",
-                    style: TextStyle(
-                      color: primaryBlue.withOpacity(0.8),
-                      fontFamily: "SF Pro Text",
-                      fontSize: 14.0,
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: 0.2,
+                    "CHOOSE A CATEGORY",
+                    style: AppTextStyles.eyebrow(
+                      color: AppColors.textMuted,
+                      fontSize: 12.0,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -247,16 +221,16 @@ class _BondCategoriesScreenState extends State<BondCategoriesScreen> with Ticker
                   ),
                 ),
                 Container(
-                  width: 20,
-                  height: 20,
+                  width: 24,
+                  height: 24,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF2F2F7),
+                    color: AppColors.cream,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Icon(
+                  child: const Icon(
                     Icons.chevron_right_rounded,
-                    color: primaryBlue.withOpacity(0.4),
-                    size: 14,
+                    color: AppColors.brick,
+                    size: 18,
                   ),
                 ),
               ],

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:usa_gas_price/controller/google_ads_controller.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class UnitConverterApp extends StatelessWidget {
   const UnitConverterApp({super.key});
@@ -30,7 +31,7 @@ class UnitConverterApp extends StatelessWidget {
           ),
           iconTheme: IconThemeData(color: darkBlue),
         ),
-    
+
         inputDecorationTheme: InputDecorationTheme(
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
@@ -77,7 +78,6 @@ class UnitConverterApp extends StatelessWidget {
           ),
           iconTheme: IconThemeData(color: darkBlue),
         ),
-      
         inputDecorationTheme: InputDecorationTheme(
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
@@ -748,7 +748,7 @@ class _HomePageState extends State<HomePage>
     super.initState();
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 500),  
+      duration: const Duration(milliseconds: 500),
     );
     _fadeAnimation = CurvedAnimation(
       parent: _animationController,
@@ -871,43 +871,32 @@ class _HomePageState extends State<HomePage>
     String conversionKey = '$selectedCategory:$fromUnit:$toUnit';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F2F7),
+      backgroundColor: AppColors.cream,
       appBar: AppBar(
         leading: IconButton(
-            onPressed: () {
-              Get.back();
-            },
-            icon: const Icon(Icons.arrow_back)),
+          onPressed: () {
+            Get.back();
+          },
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+        ),
         automaticallyImplyLeading: true,
-        backgroundColor: Colors.white, // iOS style white app bar
-
+        backgroundColor: AppColors.ink,
+        elevation: 0,
         leadingWidth: 50,
         centerTitle: true,
         title: Text(
-          "Unit Converter".toUpperCase(),
-          style: const TextStyle(
-            color: darkBlue,
-            fontFamily: "SF Pro Display",
+          "Unit Converter",
+          style: AppTextStyles.display(
+            color: Colors.white,
             fontSize: 18.0,
             fontWeight: FontWeight.w600,
-            letterSpacing: 1.0,
           ),
         ),
-        flexibleSpace: Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(
-              bottom: BorderSide(
-                color: Color(0xFFD1D1D6),
-                width: 0.5,
-              ),
-            ),
-          ),
-        ),
+        iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           IconButton(
             icon: Icon(showHistory ? Icons.calculate : Icons.history,
-                color: darkBlue),
+                color: AppColors.goldTint),
             tooltip: showHistory ? 'Calculator' : 'History',
             onPressed: () {
               setState(() {

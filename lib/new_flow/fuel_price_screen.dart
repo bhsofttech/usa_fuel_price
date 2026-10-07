@@ -7,6 +7,7 @@ import 'package:usa_gas_price/new_flow/crude_oil_list_screen.dart';
 import 'package:usa_gas_price/new_flow/data_details_screen.dart';
 import 'package:usa_gas_price/new_flow/natural_gas_list_screen.dart';
 import 'package:usa_gas_price/new_flow/electricity_list_screen.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 import 'package:usa_gas_price/time/time_setup_screen.dart';
 
 class FuelPriceScreen extends StatefulWidget {
@@ -40,65 +41,31 @@ class _FuelPriceScreenState extends State<FuelPriceScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundGray,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(52),
-        child: AppBar(
-          leadingWidth: 50,
-          actions: [
-            IconButton(
-              icon: Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: primaryBlue.withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  Icons.access_time_outlined,
-                  color: primaryBlue,
-                  size: 18,
-                ),
-              ),
-              onPressed: () {
-                Get.to(() => const TimeSetupScreen());
-              },
-            ).paddingOnly(bottom: 5, right: 4),
-          ],
-          backgroundColor: cardWhite.withOpacity(0.95),
-          elevation: 0,
-          systemOverlayStyle: SystemUiOverlayStyle.dark,
-          centerTitle: true,
-          title: Text(
-            "USA PRICES & DATA",
-            style: TextStyle(
-              color: primaryBlue,
-              fontFamily: "SF Pro Display",
-              fontSize: 16.0,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          iconTheme: IconThemeData(color: primaryBlue),
-          flexibleSpace: Container(
-            decoration: BoxDecoration(
-              color: cardWhite.withOpacity(0.95),
-              border: const Border(
-                bottom: BorderSide(
-                  color: Color(0xFFE5E5EA),
-                  width: 0.5,
-                ),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 1),
-                ),
-              ],
-            ),
+      backgroundColor: AppColors.cream,
+      appBar: AppBar(
+        backgroundColor: AppColors.ink,
+        elevation: 0,
+        centerTitle: true,
+        title: Text(
+          "USA Prices & Data",
+          style: AppTextStyles.display(
+            color: Colors.white,
+            fontSize: 18.0,
+            fontWeight: FontWeight.w600,
           ),
         ),
+        iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            icon: const Icon(
+              Icons.access_time_outlined,
+              color: AppColors.goldTint,
+            ),
+            onPressed: () {
+              Get.to(() => const TimeSetupScreen());
+            },
+          ).paddingOnly(bottom: 5, right: 4),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -581,20 +548,18 @@ class _FuelPriceScreenState extends State<FuelPriceScreen>
                     children: [
                       Text(
                         label,
-                        style: const TextStyle(
+                        style: AppTextStyles.display(
                           color: Colors.white,
-                          fontFamily: "SF Pro Display",
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: -0.3,
+                          fontSize: 16.0,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.9),
-                          fontFamily: "SF Pro Text",
-                          fontSize: 11.5,
+                        style: AppTextStyles.body(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          fontSize: 12.0,
                           fontWeight: FontWeight.w400,
                         ),
                       ),

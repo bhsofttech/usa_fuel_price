@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:usa_gas_price/widgets/time_card.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 import '../controller/google_ads_controller.dart';
 import '../controller/time_controller.dart';
@@ -13,40 +14,51 @@ class FavoritesPage extends StatelessWidget {
     final TimeController controller = Get.find();
     WidgetsBinding.instance
         .addPostFrameCallback((_) => controller.loadFavorites());
-    final Color primaryBlue = const Color(0xFF007AFF);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F2F7),
+      backgroundColor: AppColors.cream,
       appBar: AppBar(
+        backgroundColor: AppColors.ink,
+        elevation: 0,
+        centerTitle: true,
         title: Text(
           'Favorites',
-          style: TextStyle(
-            color: primaryBlue,
-            fontFamily: "SF Pro Display",
+          style: AppTextStyles.display(
+            color: Colors.white,
             fontSize: 18.0,
             fontWeight: FontWeight.w600,
-            letterSpacing: 0.5,
           ),
         ),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: SafeArea(
         child: GetBuilder<TimeController>(
           builder: (ctrl) {
             if (ctrl.favorites.isEmpty) {
-              return const Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.favorite_outline,
-                        size: 56, color: Color(0xFFD1D1D6)),
-                    SizedBox(height: 12),
-                    Text("No favorites yet",
-                        style: TextStyle(
-                          color: Color(0xFF8E8E93),
-                          fontSize: 15,
-                          fontWeight: FontWeight.w400,
-                        )),
-                  ],
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.favorite_outline_rounded,
+                          size: 56, color: AppColors.textMuted.withOpacity(0.5)),
+                      const SizedBox(height: 12),
+                      Text("No Favorites Yet",
+                          style: AppTextStyles.display(
+                            color: AppColors.ink,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                          )),
+                      const SizedBox(height: 6),
+                      Text("Tap the heart icon on any world clock to save it here for quick access.",
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.body(
+                            color: AppColors.textMuted,
+                            fontSize: 14,
+                          )),
+                    ],
+                  ),
                 ),
               );
             }

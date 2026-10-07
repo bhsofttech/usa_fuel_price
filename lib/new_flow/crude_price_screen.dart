@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:html/parser.dart' as parser;
 import 'package:html/dom.dart' as dom;
 import 'package:usa_gas_price/time/time_setup_screen.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class CrudeOilPricesScreen extends StatefulWidget {
   const CrudeOilPricesScreen({super.key});
@@ -25,11 +26,11 @@ class _CrudeOilPricesScreenState extends State<CrudeOilPricesScreen>
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
 
-  final Color primaryBlue = const Color(0xFF007AFF);
-  final Color backgroundGray = const Color(0xFFF2F2F7);
-  final Color cardWhite = const Color(0xFFFFFFFF);
-  final Color textPrimary = const Color(0xFF1C1C1E);
-  final Color textSecondary = const Color(0xFF8E8E93);
+  final Color primaryBlue = AppColors.brick;
+  final Color backgroundGray = AppColors.cream;
+  final Color cardWhite = AppColors.card;
+  final Color textPrimary = AppColors.ink;
+  final Color textSecondary = AppColors.textMuted;
 
   @override
   void initState() {
@@ -145,69 +146,44 @@ class _CrudeOilPricesScreenState extends State<CrudeOilPricesScreen>
   }
 
   Color _getChangeColor(String change) {
-    if (change.contains('+')) return Colors.green;
-    if (change.contains('-')) return Colors.red;
-    return Colors.grey;
+    if (change.contains('+')) return AppColors.sage;
+    if (change.contains('-')) return AppColors.brick;
+    return AppColors.textMuted;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundGray,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
-        child: AppBar(
-          leadingWidth: 50,
-          actions: [
-            IconButton(
-              icon: const Icon(
-                Icons.access_time_outlined,
-                color: Color(0xFF007AFF),
-              ),
-              onPressed: () {
-                Get.to(() => const TimeSetupScreen());
-              },
-            ).paddingOnly(bottom: 5),
-          ],
-          backgroundColor: cardWhite.withOpacity(0.95),
-          elevation: 0,
-          systemOverlayStyle: SystemUiOverlayStyle.dark,
-          centerTitle: true,
-          title: Text(
-            "USA Crude Oil Prices".toUpperCase(),
-            style: TextStyle(
-              color: primaryBlue,
-              fontFamily: "SF Pro Display",
-              fontSize: 16.0,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          iconTheme: IconThemeData(color: primaryBlue),
-          flexibleSpace: Container(
-            decoration: BoxDecoration(
-              color: cardWhite.withOpacity(0.95),
-              border: const Border(
-                bottom: BorderSide(
-                  color: Color(0xFFE5E5EA),
-                  width: 0.33,
-                ),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.03),
-                  blurRadius: 6,
-                  offset: const Offset(0, 1),
-                ),
-              ],
-            ),
+      backgroundColor: AppColors.cream,
+      appBar: AppBar(
+        backgroundColor: AppColors.ink,
+        elevation: 0,
+        centerTitle: true,
+        title: Text(
+          "USA Crude Oil Prices",
+          style: AppTextStyles.display(
+            color: Colors.white,
+            fontSize: 18.0,
+            fontWeight: FontWeight.w600,
           ),
         ),
+        iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            icon: const Icon(
+              Icons.access_time_outlined,
+              color: AppColors.goldTint,
+            ),
+            onPressed: () {
+              Get.to(() => const TimeSetupScreen());
+            },
+          ).paddingOnly(bottom: 5, right: 4),
+        ],
       ),
       body: SafeArea(
         child: isLoading
             ? Center(
-                child: CircularProgressIndicator(color: primaryBlue),
+                child: CircularProgressIndicator(color: AppColors.brick),
               )
             : errorMessage.isNotEmpty
                 ? Center(
@@ -216,7 +192,7 @@ class _CrudeOilPricesScreenState extends State<CrudeOilPricesScreen>
                       child: Text(
                         errorMessage,
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: textSecondary),
+                        style: AppTextStyles.body(color: AppColors.textMuted),
                       ),
                     ),
                   )
@@ -232,20 +208,18 @@ class _CrudeOilPricesScreenState extends State<CrudeOilPricesScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              "Regional Crude Blends",
-                              style: TextStyle(
-                                color: primaryBlue.withOpacity(0.8),
-                                fontFamily: "SF Pro Text",
-                                fontSize: 14.0,
-                                fontWeight: FontWeight.w500,
-                                letterSpacing: 0.2,
+                              "REGIONAL CRUDE BLENDS",
+                              style: AppTextStyles.eyebrow(
+                                color: AppColors.textMuted,
+                                fontSize: 12.0,
                               ),
                             ),
                             const SizedBox(height: 12),
                             if (crudeData.isEmpty)
                               Center(
                                   child: Text("No crude data found.",
-                                      style: TextStyle(color: textSecondary)))
+                                      style: AppTextStyles.body(
+                                          color: AppColors.textMuted)))
                             else
                               ListView.builder(
                                 shrinkWrap: true,
@@ -290,12 +264,14 @@ class _CrudeOilPricesScreenState extends State<CrudeOilPricesScreen>
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        color: cardWhite,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line, width: 1.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 8,
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
+            spreadRadius: 0,
             offset: const Offset(0, 2),
           ),
         ],
@@ -308,23 +284,22 @@ class _CrudeOilPricesScreenState extends State<CrudeOilPricesScreen>
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(6),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: primaryBlue.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(6),
+                    color: AppColors.brick.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(AppRadius.marker),
                   ),
-                  child: Icon(Icons.oil_barrel_rounded,
-                      color: primaryBlue, size: 18),
+                  child: const Icon(Icons.oil_barrel_rounded,
+                      color: AppColors.brick, size: 20),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     '${item['state']} - ${item['blend']}',
-                    style: TextStyle(
+                    style: AppTextStyles.display(
                       fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: textPrimary,
-                      fontFamily: "SF Pro Text",
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
                     ),
                   ),
                 ),
@@ -339,31 +314,32 @@ class _CrudeOilPricesScreenState extends State<CrudeOilPricesScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Current Price',
-                        style: TextStyle(color: textSecondary, fontSize: 13)),
+                        style: AppTextStyles.eyebrow(
+                            color: AppColors.textMuted, fontSize: 12)),
+                    const SizedBox(height: 4),
                     Text('\$${item['price']}',
-                        style: TextStyle(
+                        style: AppTextStyles.displayTabular(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
-                            color: textPrimary,
-                            fontFamily: "SF Pro Display")),
+                            color: AppColors.brick)),
                   ],
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(item['changePercent'],
-                        style: TextStyle(
+                        style: AppTextStyles.tabularPrice(
                             color: changeColor,
                             fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                            fontFamily: "SF Pro Display")),
+                            fontSize: 16)),
                     Text('Trend: ${item['change']}',
-                        style: TextStyle(color: changeColor, fontSize: 12)),
+                        style: AppTextStyles.body(
+                            color: changeColor, fontSize: 12)),
                   ],
                 ),
               ],
             ),
-            const Divider(height: 24, thickness: 0.5),
+            const Divider(height: 24, thickness: 0.5, color: AppColors.line),
             _buildDetailRow('Unit', item['unit'] ?? ''),
             const SizedBox(height: 8),
             _buildDetailRow('Week Low/High', item['lowHighWeek'] ?? ''),
@@ -382,14 +358,13 @@ class _CrudeOilPricesScreenState extends State<CrudeOilPricesScreen>
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label,
-            style: TextStyle(
-                color: textSecondary, fontSize: 13, fontFamily: "SF Pro Text")),
+            style: AppTextStyles.eyebrow(
+                color: AppColors.textMuted, fontSize: 12)),
         Text(value,
-            style: TextStyle(
-                color: textPrimary,
+            style: AppTextStyles.body(
+                color: AppColors.ink,
                 fontSize: 14,
-                fontWeight: FontWeight.w500,
-                fontFamily: "SF Pro Display")),
+                fontWeight: FontWeight.w500)),
       ],
     );
   }

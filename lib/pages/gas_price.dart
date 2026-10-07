@@ -7,6 +7,7 @@ import 'package:usa_gas_price/pages/gas_state_wise_price.dart';
 import 'package:usa_gas_price/controller/google_ads_controller.dart';
 import 'package:usa_gas_price/time/time_setup_screen.dart';
 import 'package:usa_gas_price/widgets/data_widget.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class GasPrice extends StatefulWidget {
   const GasPrice({super.key});
@@ -19,15 +20,15 @@ class _GasPriceState extends State<GasPrice> {
   final GasController _gasController = Get.find();
   final GoogleAdsController _googleAdsController = Get.find();
 
-  // Modern iOS color palette
-  final Color primaryBlue = const Color(0xFF007AFF);
-  final Color darkBlue = const Color(0xFF0A4B9A);
-  final Color lightBlue = const Color(0xFF4DA6FF);
-  final Color backgroundGray = const Color(0xFFF2F2F7);
-  final Color cardWhite = const Color(0xFFFFFFFF);
-  final Color textPrimary = const Color(0xFF1C1C1E);
-  final Color textSecondary = const Color(0xFF8E8E93);
-  final Color separatorGray = const Color(0xFFD1D1D6);
+  // Mockup Palette Tokens
+  final Color primaryBlue = AppColors.brick;
+  final Color darkBlue = AppColors.brickDark;
+  final Color lightBlue = AppColors.gold;
+  final Color backgroundGray = AppColors.cream;
+  final Color cardWhite = AppColors.card;
+  final Color textPrimary = AppColors.ink;
+  final Color textSecondary = AppColors.textMuted;
+  final Color separatorGray = AppColors.line;
 
   @override
   void initState() {
@@ -52,36 +53,23 @@ class _GasPriceState extends State<GasPrice> {
       backgroundColor: backgroundGray,
       appBar: AppBar(
         leadingWidth: 50,
-        backgroundColor: cardWhite,
+        backgroundColor: AppColors.ink,
         elevation: 0,
         centerTitle: true,
         title: Text(
-          "USA State Gas Price".toUpperCase(),
-          style: TextStyle(
-            color: primaryBlue,
-            fontFamily: "SF Pro Display",
-            fontSize: 16.0, // Reduced font size for a cleaner look
+          "USA State Gas Price",
+          style: AppTextStyles.display(
+            color: Colors.white,
+            fontSize: 18.0,
             fontWeight: FontWeight.w600,
-            letterSpacing: 0.5,
           ),
         ),
-        iconTheme: IconThemeData(color: primaryBlue),
-        flexibleSpace: Container(
-          decoration: BoxDecoration(
-            color: cardWhite,
-            border: Border(
-              bottom: BorderSide(
-                color: separatorGray,
-                width: 0.33,
-              ),
-            ),
-          ),
-        ),
+        iconTheme: const IconThemeData(color: Colors.white),
         actions: [
           IconButton(
             icon: const Icon(
               Icons.access_time_outlined,
-              color: Color(0xFF007AFF),
+              color: AppColors.goldTint,
             ),
             onPressed: () {
               Get.to(() => const TimeSetupScreen());
@@ -114,11 +102,10 @@ class _GasPriceState extends State<GasPrice> {
           const SizedBox(height: 16), // Reduced spacing for tighter layout
           Text(
             "Loading Gas Prices...",
-            style: TextStyle(
+            style: AppTextStyles.body(
               color: textSecondary,
-              fontSize: 14, // Smaller font for less visual clutter
+              fontSize: 14,
               fontWeight: FontWeight.w500,
-              fontFamily: "SF Pro Text",
             ),
           ),
         ],
@@ -149,16 +136,15 @@ class _GasPriceState extends State<GasPrice> {
   Widget _buildGasPriceCard(int index) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(
-            12), // Slightly smaller radius for modern look
-        color: cardWhite,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line, width: 1.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.black
-                .withOpacity(0.06), // Slightly stronger shadow for depth
-            blurRadius: 12, // Reduced blur for sharper shadow
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
             spreadRadius: 0,
-            offset: const Offset(0, 2), // Smaller offset for subtle effect
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -200,22 +186,18 @@ class _GasPriceState extends State<GasPrice> {
             children: [
               Text(
                 _gasController.gasInfo[index].city,
-                style: TextStyle(
-                  color: primaryBlue,
-                  fontFamily: "SF Pro Display",
-                  fontSize: 16.0, // Reduced font size for better proportion
+                style: AppTextStyles.display(
+                  color: AppColors.ink,
+                  fontSize: 16.0,
                   fontWeight: FontWeight.w600,
-                  letterSpacing: -0.2,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                "State Gas Prices",
-                style: TextStyle(
-                  color: textSecondary,
-                  fontFamily: "SF Pro Text",
-                  fontSize: 13.0, // Slightly smaller for hierarchy
-                  fontWeight: FontWeight.w400,
+                "STATE GAS PRICES",
+                style: AppTextStyles.eyebrow(
+                  color: AppColors.textMuted,
+                  fontSize: 12.0,
                 ),
               ),
             ],
@@ -270,29 +252,29 @@ class _GasPriceState extends State<GasPrice> {
           _buildEnhancedPrice(
             title: "Regular",
             price: _gasController.gasInfo[index].regular,
-            color: const Color(0xFF34C759), // iOS green
+            color: AppColors.sage,
             icon: Icons.local_gas_station_outlined,
           ),
           Container(
             width: 1,
-            height: 36, // Slightly shorter divider
+            height: 36,
             color: separatorGray.withOpacity(0.5),
           ),
           _buildEnhancedPrice(
             title: "MidGrade",
             price: _gasController.gasInfo[index].midGrade,
-            color: const Color(0xFFFF9500), // iOS orange
+            color: AppColors.gold,
             icon: Icons.local_gas_station,
           ),
           Container(
             width: 1,
-            height: 36, // Slightly shorter divider
+            height: 36,
             color: separatorGray.withOpacity(0.5),
           ),
           _buildEnhancedPrice(
             title: "Premium",
             price: _gasController.gasInfo[index].premium,
-            color: const Color(0xFFFF3B30), // iOS red
+            color: AppColors.brick,
             icon: Icons.local_gas_station_sharp,
           ),
         ],
@@ -324,23 +306,19 @@ class _GasPriceState extends State<GasPrice> {
           const SizedBox(height: 6), // Tighter spacing
           Text(
             title,
-            style: TextStyle(
+            style: AppTextStyles.eyebrow(
               color: textSecondary,
-              fontFamily: "SF Pro Text",
-              fontSize: 11.0, // Smaller font for hierarchy
+              fontSize: 12.0,
               fontWeight: FontWeight.w500,
-              letterSpacing: 0.2,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             price,
-            style: TextStyle(
+            style: AppTextStyles.tabularPrice(
               color: color,
-              fontFamily: "SF Pro Display",
-              fontSize: 15.0, // Reduced font size for proportion
+              fontSize: 15.0,
               fontWeight: FontWeight.w600,
-              letterSpacing: -0.2,
             ),
           ),
         ],
@@ -360,20 +338,18 @@ Widget buildPrice({
     children: [
       Text(
         title,
-        style: const TextStyle(
-          color: Color(0xFF8E8E93),
-          fontFamily: "SF Pro Text",
-          fontSize: 11.0, // Reduced font size
+        style: AppTextStyles.eyebrow(
+          color: AppColors.textMuted,
+          fontSize: 12.0,
           fontWeight: FontWeight.w500,
         ),
       ),
       const SizedBox(height: 4),
       Text(
         price,
-        style: TextStyle(
+        style: AppTextStyles.tabularPrice(
           color: color,
-          fontFamily: "SF Pro Text",
-          fontSize: 14.0, // Reduced font size
+          fontSize: 14.0,
           fontWeight: FontWeight.w600,
         ),
       ),

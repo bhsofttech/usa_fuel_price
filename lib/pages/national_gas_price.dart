@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:usa_gas_price/controller/gas_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class NationalGasPrice extends StatefulWidget {
   const NationalGasPrice({super.key});
@@ -12,7 +13,7 @@ class NationalGasPrice extends StatefulWidget {
 
 class _NationalGasPriceState extends State<NationalGasPrice> {
   final GasController _gasController = Get.find();
-  final Color primaryBlue = const Color(0xFF007AFF);
+  final Color primaryBlue = AppColors.brick;
 
   @override
   void initState() {
@@ -29,27 +30,16 @@ class _NationalGasPriceState extends State<NationalGasPrice> {
   Widget _buildPriceList() {
     return Column(
       children: [
-        // National Average Card
+        // National Average Hero Card (Matching Brick Red Card in Mockup)
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                Colors.white.withOpacity(0.9),
-                Colors.white.withOpacity(0.6),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.3),
-              width: 1.5,
-            ),
+            color: AppColors.brick,
+            borderRadius: BorderRadius.circular(AppRadius.cardLarge),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 10,
+                color: Colors.black.withOpacity(0.12),
+                blurRadius: 12,
                 spreadRadius: 0,
                 offset: const Offset(0, 4),
               ),
@@ -59,32 +49,26 @@ class _NationalGasPriceState extends State<NationalGasPrice> {
             children: [
               Text(
                 "NATIONAL AVG GAS PRICE",
-                style: TextStyle(
-                  color: primaryBlue,
-                  fontFamily: "SF Pro Text",
+                style: AppTextStyles.eyebrow(
+                  color: AppColors.goldTint,
                   fontSize: 12.0,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.5,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 DateFormat('MMMM d, yyyy')
                     .format(DateTime.now().toUtc().toLocal()),
-                style: TextStyle(
-                  color: primaryBlue.withOpacity(0.6),
-                  fontFamily: "SF Pro Text",
-                  fontSize: 11.0,
-                  fontWeight: FontWeight.w500,
+                style: AppTextStyles.body(
+                  color: AppColors.textOnInkSecondary,
+                  fontSize: 12.0,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 _gasController.gasInfoAvg[0].regular,
-                style: TextStyle(
-                  color: primaryBlue,
-                  fontFamily: "SF Pro Display",
-                  fontSize: 32.0,
+                style: AppTextStyles.displayTabular(
+                  color: Colors.white,
+                  fontSize: 36.0,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -93,8 +77,8 @@ class _NationalGasPriceState extends State<NationalGasPrice> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
-                  color: const Color(0xFFF2F2F7),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  color: AppColors.inkSoft,
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -102,22 +86,26 @@ class _NationalGasPriceState extends State<NationalGasPrice> {
                     buildPrice(
                       title: "Regular",
                       price: _gasController.gasInfoAvg[0].regular,
-                      color: primaryBlue,
+                      color: AppColors.goldTint,
+                      titleColor: AppColors.textOnInkSecondary,
                     ),
                     buildPrice(
                       title: "MidGrade",
                       price: _gasController.gasInfoAvg[0].midGrade,
-                      color: primaryBlue,
+                      color: AppColors.goldTint,
+                      titleColor: AppColors.textOnInkSecondary,
                     ),
                     buildPrice(
                       title: "Premium",
                       price: _gasController.gasInfoAvg[0].premium,
-                      color: primaryBlue,
+                      color: AppColors.goldTint,
+                      titleColor: AppColors.textOnInkSecondary,
                     ),
                     buildPrice(
                       title: "Diesel",
                       price: _gasController.gasInfoAvg[0].diesel,
-                      color: primaryBlue,
+                      color: AppColors.goldTint,
+                      titleColor: AppColors.textOnInkSecondary,
                     ),
                   ],
                 ),
@@ -136,25 +124,18 @@ class _NationalGasPriceState extends State<NationalGasPrice> {
             return Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.white.withOpacity(0.9),
-                    Colors.white.withOpacity(0.6),
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(16),
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(AppRadius.card),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.3),
-                  width: 1.5,
+                  color: AppColors.line,
+                  width: 1.0,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withOpacity(0.04),
                     blurRadius: 10,
                     spreadRadius: 0,
-                    offset: const Offset(0, 4),
+                    offset: const Offset(0, 2),
                   ),
                 ],
               ),
@@ -163,10 +144,9 @@ class _NationalGasPriceState extends State<NationalGasPrice> {
                 children: [
                   Text(
                     _gasController.gasInfoAvg[index].city,
-                    style: TextStyle(
-                      color: primaryBlue,
-                      fontFamily: "SF Pro Text",
-                      fontSize: 14.0,
+                    style: AppTextStyles.display(
+                      color: AppColors.ink,
+                      fontSize: 15.0,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -175,8 +155,8 @@ class _NationalGasPriceState extends State<NationalGasPrice> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      color: const Color(0xFFF2F2F7),
+                      borderRadius: BorderRadius.circular(AppRadius.marker),
+                      color: AppColors.cream,
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -184,22 +164,26 @@ class _NationalGasPriceState extends State<NationalGasPrice> {
                         buildPrice(
                           title: "Regular",
                           price: _gasController.gasInfoAvg[index].regular,
-                          color: primaryBlue,
+                          color: AppColors.brick,
+                          titleColor: AppColors.textMuted,
                         ),
                         buildPrice(
                           title: "MidGrade",
                           price: _gasController.gasInfoAvg[index].midGrade,
-                          color: primaryBlue,
+                          color: AppColors.brick,
+                          titleColor: AppColors.textMuted,
                         ),
                         buildPrice(
                           title: "Premium",
                           price: _gasController.gasInfoAvg[index].premium,
-                          color: primaryBlue,
+                          color: AppColors.brick,
+                          titleColor: AppColors.textMuted,
                         ),
                         buildPrice(
                           title: "Diesel",
                           price: _gasController.gasInfoAvg[index].diesel,
-                          color: primaryBlue,
+                          color: AppColors.brick,
+                          titleColor: AppColors.textMuted,
                         ),
                       ],
                     ),
@@ -218,26 +202,24 @@ Widget buildPrice({
   required String title,
   required String price,
   required Color color,
+  Color? titleColor,
 }) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
       Text(
         title,
-        style: TextStyle(
-          color: const Color(0xFF8E8E93),
-          fontFamily: "SF Pro Text",
-          fontSize: 12.0, // Consistent font size
-          fontWeight: FontWeight.w500,
+        style: AppTextStyles.eyebrow(
+          color: titleColor ?? AppColors.textMuted,
+          fontSize: 12.0,
         ),
       ),
-      const SizedBox(height: 4), // Consistent spacing
+      const SizedBox(height: 4),
       Text(
         price,
-        style: TextStyle(
+        style: AppTextStyles.tabularPrice(
           color: color,
-          fontFamily: "SF Pro Text",
-          fontSize: 14.0, // Reduced font size
+          fontSize: 14.0,
           fontWeight: FontWeight.w600,
         ),
       ),

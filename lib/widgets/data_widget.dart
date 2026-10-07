@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class DateTimeWidget extends StatelessWidget {
   final Color? titleColor;
@@ -8,20 +9,12 @@ class DateTimeWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-          horizontal: 10, vertical: 5), // Smaller padding
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFF007AFF).withOpacity(0.1),
-            const Color(0xFF007AFF).withOpacity(0.05),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(10), // Smaller radius
+        color: AppColors.goldTint.withValues(alpha: 0.3),
+        borderRadius: BorderRadius.circular(AppRadius.marker),
         border: Border.all(
-          color: const Color(0xFF007AFF).withOpacity(0.2),
+          color: AppColors.gold.withValues(alpha: 0.3),
           width: 1,
         ),
       ),
@@ -30,17 +23,16 @@ class DateTimeWidget extends StatelessWidget {
         children: [
           const Icon(
             Icons.schedule,
-            color: const Color(0xFF007AFF),
-            size: 12, // Smaller icon
+            color: AppColors.brick,
+            size: 12,
           ),
           const SizedBox(width: 4),
           Text(
             DateFormat('MMM d, yyyy').format(DateTime.now().toUtc().toLocal()),
-            style: const TextStyle(
-              color: const Color(0xFF007AFF),
-              fontSize: 11, // Smaller font
+            style: AppTextStyles.body(
+              color: titleColor ?? AppColors.brick,
+              fontSize: 11,
               fontWeight: FontWeight.w600,
-              fontFamily: "SF Pro Text",
             ),
           ),
         ],

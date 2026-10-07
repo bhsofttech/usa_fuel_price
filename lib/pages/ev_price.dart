@@ -1,13 +1,13 @@
 import 'dart:async';
-import 'package:usa_gas_price/controller/gas_controller.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:get/get.dart';
+import 'package:usa_gas_price/controller/gas_controller.dart';
+import 'package:usa_gas_price/controller/google_ads_controller.dart';
+import 'package:usa_gas_price/pages/gas_state_wise_price.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 import 'package:usa_gas_price/time/time_setup_screen.dart';
 import 'package:usa_gas_price/widgets/data_widget.dart';
-
-import '../controller/google_ads_controller.dart';
 
 class EvPrice extends StatefulWidget {
   const EvPrice({super.key});
@@ -19,17 +19,17 @@ class EvPrice extends StatefulWidget {
 class _EvPriceState extends State<EvPrice> with TickerProviderStateMixin {
   final GasController _gasController = Get.find();
 
-  // Modern iOS color palette matching desial_price.dart
-  final Color primaryBlue = const Color(0xFF007AFF);
-  final Color darkBlue = const Color(0xFF0A4B9A);
-  final Color lightBlue = const Color(0xFF4DA6FF);
-  final Color backgroundGray = const Color(0xFFF2F2F7);
-  final Color cardWhite = const Color(0xFFFFFFFF);
-  final Color textPrimary = const Color(0xFF1C1C1E);
-  final Color textSecondary = const Color(0xFF8E8E93);
-  final Color separatorGray = const Color(0xFFD1D1D6);
-  final Color electricGreen = const Color(0xFF34C759);
-  final Color electricPurple = const Color(0xFFAF52DE);
+  // Palette Tokens matching app design system
+  final Color primaryBlue = AppColors.brick;
+  final Color darkBlue = AppColors.brickDark;
+  final Color lightBlue = AppColors.gold;
+  final Color backgroundGray = AppColors.cream;
+  final Color cardWhite = AppColors.card;
+  final Color textPrimary = AppColors.ink;
+  final Color textSecondary = AppColors.textMuted;
+  final Color separatorGray = AppColors.line;
+  final Color electricGreen = AppColors.sage;
+  final Color electricPurple = AppColors.inkSoft;
 
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -85,53 +85,30 @@ class _EvPriceState extends State<EvPrice> with TickerProviderStateMixin {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
+      leadingWidth: 50,
+      backgroundColor: AppColors.ink,
+      elevation: 0,
+      centerTitle: true,
+      title: Text(
+        "USA EV Charging Prices",
+        style: AppTextStyles.display(
+          color: Colors.white,
+          fontSize: 18.0,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      iconTheme: const IconThemeData(color: Colors.white),
       actions: [
         IconButton(
           icon: const Icon(
             Icons.access_time_outlined,
-            color: Color(0xFF007AFF),
+            color: AppColors.goldTint,
           ),
           onPressed: () {
             Get.to(() => const TimeSetupScreen());
           },
         ).paddingOnly(bottom: 5),
       ],
-      leadingWidth: 50,
-      backgroundColor: cardWhite,
-      elevation: 0,
-      centerTitle: true,
-      systemOverlayStyle: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
-      title: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(width: 8),
-          Text(
-            "USA EV Charging Prices".toUpperCase(),
-            style: TextStyle(
-              color: primaryBlue,
-              fontFamily: "SF Pro Display",
-              fontSize: 16.0, // Reduced font size for consistency
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
-          ),
-        ],
-      ),
-      iconTheme: IconThemeData(color: primaryBlue),
-      flexibleSpace: Container(
-        decoration: BoxDecoration(
-          color: cardWhite,
-          border: Border(
-            bottom: BorderSide(
-              color: separatorGray,
-              width: 0.33,
-            ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -140,23 +117,18 @@ class _EvPriceState extends State<EvPrice> with TickerProviderStateMixin {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Column(
-            children: [
-              SpinKitFadingCircle(
-                color: primaryBlue,
-                size: 36.0, // Smaller spinner for balance
-              ),
-              const SizedBox(height: 12), // Tighter spacing
-              Text(
-                "Loading EV Charging Prices",
-                style: TextStyle(
-                  color: textSecondary,
-                  fontSize: 14, // Smaller font for less clutter
-                  fontWeight: FontWeight.w500,
-                  fontFamily: "SF Pro Text",
-                ),
-              ),
-            ],
+          SpinKitFadingCircle(
+            color: primaryBlue,
+            size: 36.0,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            "Loading EV Charging Prices...",
+            style: AppTextStyles.body(
+              color: textSecondary,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),
@@ -176,67 +148,60 @@ class _EvPriceState extends State<EvPrice> with TickerProviderStateMixin {
 
   Widget _buildHeaderStats() {
     return Container(
-      margin: const EdgeInsets.symmetric(
-          horizontal: 12, vertical: 16), // Balanced margin
-      padding: const EdgeInsets.all(16), // Reduced padding
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12), // Smaller radius
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            primaryBlue.withOpacity(0.1),
-            electricPurple.withOpacity(0.05),
-          ],
-        ),
-        border: Border.all(
-          color: primaryBlue.withOpacity(0.2),
-          width: 1,
-        ),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line, width: 1.0),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            spreadRadius: 0,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8), // Smaller padding
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [primaryBlue, electricPurple],
+                colors: [primaryBlue, darkBlue],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(10), // Smaller radius
+              borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
-              Icons.electric_car,
+              Icons.electric_car_outlined,
               color: Colors.white,
-              size: 20, // Smaller icon
+              size: 22,
             ),
           ),
-          const SizedBox(width: 12), // Reduced spacing
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   "EV Charging Prices",
-                  style: TextStyle(
-                    color: textPrimary,
-                    fontFamily: "SF Pro Display",
-                    fontSize: 18.0, // Reduced font size
+                  style: AppTextStyles.display(
+                    color: AppColors.ink,
+                    fontSize: 18.0,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: -0.3,
                   ),
                 ),
-                const SizedBox(height: 4), // Tighter spacing
+                const SizedBox(height: 4),
                 const DateTimeWidget(),
-                const SizedBox(height: 4), // Tighter spacing
+                const SizedBox(height: 4),
                 Text(
                   "${_gasController.gasInfo.length} states available",
-                  style: TextStyle(
-                    color: textSecondary,
-                    fontFamily: "SF Pro Text",
-                    fontSize: 13.0, // Smaller font
-                    fontWeight: FontWeight.w400,
+                  style: AppTextStyles.body(
+                    color: AppColors.textMuted,
+                    fontSize: 13.0,
                   ),
                 ),
               ],
@@ -251,11 +216,9 @@ class _EvPriceState extends State<EvPrice> with TickerProviderStateMixin {
     return FadeTransition(
       opacity: _fadeAnimation,
       child: ListView.separated(
-        padding: const EdgeInsets.symmetric(
-            horizontal: 12, vertical: 12), // Balanced padding
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         itemCount: _gasController.gasInfo.length,
-        separatorBuilder: (context, index) =>
-            const SizedBox(height: 10), // Reduced separator height
+        separatorBuilder: (context, index) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
           return _buildEvPriceCard(index);
         },
@@ -266,25 +229,30 @@ class _EvPriceState extends State<EvPrice> with TickerProviderStateMixin {
   Widget _buildEvPriceCard(int index) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12), // Smaller radius
-        color: cardWhite,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        color: AppColors.card,
+        border: Border.all(color: AppColors.line, width: 1.0),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 12, // Reduced blur for sharper shadow
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
             spreadRadius: 0,
-            offset: const Offset(0, 2), // Smaller offset
+            offset: const Offset(0, 2),
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16), // Reduced padding
-        child: Row(
-          children: [
-            _buildStateInfo(index),
-            const Spacer(),
-            _buildPriceSection(index),
-          ],
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              _buildStateInfo(index),
+              const SizedBox(width: 8),
+              _buildPriceSection(index),
+            ],
+          ),
         ),
       ),
     );
@@ -299,43 +267,34 @@ class _EvPriceState extends State<EvPrice> with TickerProviderStateMixin {
           Row(
             children: [
               Container(
-                width: 6, // Smaller dot
-                height: 6, // Smaller dot
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [primaryBlue, electricPurple],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(3), // Smaller radius
+                width: 6,
+                height: 6,
+                decoration: const BoxDecoration(
+                  color: AppColors.brick,
+                  shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 10), // Reduced spacing
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   _gasController.gasInfo[index].city,
-                  style: TextStyle(
-                    color: textPrimary,
-                    fontFamily: "SF Pro Display",
-                    fontSize: 16.0, // Reduced font size
+                  style: AppTextStyles.display(
+                    color: AppColors.ink,
+                    fontSize: 16.0,
                     fontWeight: FontWeight.w600,
-                    letterSpacing: -0.2,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 4), // Tighter spacing
+          const SizedBox(height: 4),
           Padding(
-            padding:
-                const EdgeInsets.only(left: 16), // Slightly reduced padding
+            padding: const EdgeInsets.only(left: 14),
             child: Text(
-              "EV Charging Rate",
-              style: TextStyle(
-                color: textSecondary,
-                fontFamily: "SF Pro Text",
-                fontSize: 12.0, // Smaller font
-                fontWeight: FontWeight.w400,
+              "STATE EV RATE",
+              style: AppTextStyles.eyebrow(
+                color: AppColors.textMuted,
+                fontSize: 12.0,
               ),
             ),
           ),
@@ -346,21 +305,13 @@ class _EvPriceState extends State<EvPrice> with TickerProviderStateMixin {
 
   Widget _buildPriceSection(int index) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-          horizontal: 12, vertical: 10), // Reduced padding
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            primaryBlue.withOpacity(0.1),
-            electricPurple.withOpacity(0.05),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(10), // Smaller radius
+        borderRadius: BorderRadius.circular(10),
+        color: AppColors.cream.withValues(alpha: 0.6),
         border: Border.all(
-          color: primaryBlue.withOpacity(0.2),
-          width: 1,
+          color: AppColors.line,
+          width: 0.8,
         ),
       ),
       child: Row(
@@ -371,48 +322,46 @@ class _EvPriceState extends State<EvPrice> with TickerProviderStateMixin {
             children: [
               Text(
                 _gasController.gasInfo[index].midGrade,
-                style: TextStyle(
-                  color: primaryBlue,
-                  fontFamily: "SF Pro Display",
-                  fontSize: 18.0, // Reduced font size
+                style: AppTextStyles.tabularPrice(
+                  color: AppColors.brick,
+                  fontSize: 16.0,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
                 ),
               ),
-              const SizedBox(height: 4), // Tighter spacing
+              const SizedBox(height: 2),
               Text(
                 "Cost/kWh",
-                style: TextStyle(
-                  color: textSecondary,
-                  fontFamily: "SF Pro Text",
-                  fontSize: 12.0, // Smaller font
-                  fontWeight: FontWeight.w400,
+                style: AppTextStyles.eyebrow(
+                  color: AppColors.textMuted,
+                  fontSize: 12.0,
                 ),
               ),
             ],
           ),
-          const SizedBox(width: 12), // Reduced spacing
+          const SizedBox(width: 10),
+          Container(
+            width: 1,
+            height: 26,
+            color: AppColors.line,
+          ),
+          const SizedBox(width: 10),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
                 _gasController.gasInfo[index].regular,
-                style: TextStyle(
-                  color: electricGreen,
-                  fontFamily: "SF Pro Display",
-                  fontSize: 18.0, // Reduced font size
+                style: AppTextStyles.tabularPrice(
+                  color: AppColors.sage,
+                  fontSize: 16.0,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: -0.3,
                 ),
               ),
-              const SizedBox(height: 4), // Tighter spacing
+              const SizedBox(height: 2),
               Text(
                 "Chargers",
-                style: TextStyle(
-                  color: textSecondary,
-                  fontFamily: "SF Pro Text",
-                  fontSize: 12.0, // Smaller font
-                  fontWeight: FontWeight.w400,
+                style: AppTextStyles.eyebrow(
+                  color: AppColors.textMuted,
+                  fontSize: 12.0,
                 ),
               ),
             ],

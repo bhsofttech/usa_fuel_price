@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:html/parser.dart' as parser;
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class NaturalGasListScreen extends StatefulWidget {
   const NaturalGasListScreen({super.key});
@@ -80,53 +81,37 @@ class _NaturalGasListScreenState extends State<NaturalGasListScreen> {
   }
 
   Color _getChangeColor(String change) {
-    if (change.contains('+')) return Colors.green;
-    if (change.contains('-')) return Colors.red;
-    return Colors.grey;
+    if (change.contains('+')) return AppColors.sage;
+    if (change.contains('-')) return AppColors.brick;
+    return AppColors.textMuted;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundGray,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
-        child: AppBar(
-          backgroundColor: cardWhite.withOpacity(0.95),
-          elevation: 0,
-          systemOverlayStyle: SystemUiOverlayStyle.dark,
-          centerTitle: true,
-          title: Text(
-            "USA NATURAL GAS PRICES",
-            style: TextStyle(
-              color: primaryBlue,
-              fontFamily: "SF Pro Display",
-              fontSize: 16.0,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios_new_rounded,
-                color: primaryBlue, size: 20),
-            onPressed: () => Get.back(),
-          ),
-          flexibleSpace: Container(
-            decoration: BoxDecoration(
-              color: cardWhite.withOpacity(0.95),
-              border: const Border(
-                bottom: BorderSide(
-                  color: Color(0xFFE5E5EA),
-                  width: 0.33,
-                ),
-              ),
-            ),
+      backgroundColor: AppColors.cream,
+      appBar: AppBar(
+        backgroundColor: AppColors.ink,
+        elevation: 0,
+        centerTitle: true,
+        title: Text(
+          "USA Natural Gas Prices",
+          style: AppTextStyles.display(
+            color: Colors.white,
+            fontSize: 18.0,
+            fontWeight: FontWeight.w600,
           ),
         ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+              color: Colors.white, size: 20),
+          onPressed: () => Get.back(),
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: SafeArea(
         child: isLoading
-            ? Center(child: CircularProgressIndicator(color: primaryBlue))
+            ? const Center(child: CircularProgressIndicator(color: AppColors.brick))
             : errorMessage.isNotEmpty
                 ? Center(child: Text(errorMessage))
                 : ListView.builder(
@@ -194,18 +179,16 @@ class _NaturalGasListScreenState extends State<NaturalGasListScreen> {
                 children: [
                   Text(
                     data['location'] ?? '',
-                    style: TextStyle(
-                      color: textPrimary,
-                      fontFamily: "SF Pro Text",
+                    style: AppTextStyles.display(
+                      color: AppColors.ink,
                       fontSize: 15.0,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
                     "Natural Gas",
-                    style: TextStyle(
-                      color: textSecondary,
-                      fontFamily: "SF Pro Text",
+                    style: AppTextStyles.body(
+                      color: AppColors.textMuted,
                       fontSize: 12.0,
                     ),
                   ),
@@ -217,19 +200,17 @@ class _NaturalGasListScreenState extends State<NaturalGasListScreen> {
               children: [
                 Text(
                   data['price'] ?? 'N/A',
-                  style: TextStyle(
-                    color: textPrimary,
-                    fontFamily: "SF Pro Display",
+                  style: AppTextStyles.tabularPrice(
+                    color: AppColors.ink,
                     fontSize: 18.0,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 Text(
                   change,
-                  style: TextStyle(
+                  style: AppTextStyles.tabularPrice(
                     color: _getChangeColor(change),
-                    fontFamily: "SF Pro Text",
-                    fontSize: 11.0,
+                    fontSize: 12.0,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

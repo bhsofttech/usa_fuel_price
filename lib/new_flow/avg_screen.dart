@@ -10,6 +10,7 @@ import 'package:usa_gas_price/new_flow/data_details_screen.dart';
 import 'package:usa_gas_price/new_flow/natural_gas_list_screen.dart';
 import 'package:usa_gas_price/new_flow/electricity_list_screen.dart';
 import 'package:usa_gas_price/time/time_setup_screen.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class NationalAvgPrice extends StatefulWidget {
   const NationalAvgPrice({super.key});
@@ -29,12 +30,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
 
-  final Color primaryBlue = const Color(0xFF007AFF);
-  final Color lightBlue = const Color(0xFF4DA6FF);
-  final Color backgroundGray = const Color(0xFFF2F2F7);
-  final Color cardWhite = const Color(0xFFFFFFFF);
-  final Color textPrimary = const Color(0xFF1C1C1E);
-  final Color textSecondary = const Color(0xFF8E8E93);
+  final Color primaryBlue = AppColors.brick;
+  final Color lightBlue = AppColors.gold;
+  final Color backgroundGray = AppColors.cream;
+  final Color cardWhite = AppColors.card;
+  final Color textPrimary = AppColors.ink;
+  final Color textSecondary = AppColors.textMuted;
 
   @override
   void initState() {
@@ -161,65 +162,31 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundGray,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(52),
-        child: AppBar(
-          leadingWidth: 50,
-          actions: [
-            IconButton(
-              icon: Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: primaryBlue.withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  Icons.access_time_outlined,
-                  color: primaryBlue,
-                  size: 18,
-                ),
-              ),
-              onPressed: () {
-                Get.to(() => const TimeSetupScreen());
-              },
-            ).paddingOnly(bottom: 5, right: 4),
-          ],
-          backgroundColor: cardWhite.withOpacity(0.95),
-          elevation: 0,
-          systemOverlayStyle: SystemUiOverlayStyle.dark,
-          centerTitle: true,
-          title: Text(
-            "US NATIONAL PRICES",
-            style: TextStyle(
-              color: primaryBlue,
-              fontFamily: "SF Pro Display",
-              fontSize: 16.0,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          iconTheme: IconThemeData(color: primaryBlue),
-          flexibleSpace: Container(
-            decoration: BoxDecoration(
-              color: cardWhite.withOpacity(0.95),
-              border: const Border(
-                bottom: BorderSide(
-                  color: Color(0xFFE5E5EA),
-                  width: 0.5,
-                ),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 8,
-                  offset: const Offset(0, 1),
-                ),
-              ],
-            ),
+      backgroundColor: AppColors.cream,
+      appBar: AppBar(
+        backgroundColor: AppColors.ink,
+        elevation: 0,
+        centerTitle: true,
+        title: Text(
+          "US National Prices",
+          style: AppTextStyles.display(
+            color: Colors.white,
+            fontSize: 18.0,
+            fontWeight: FontWeight.w600,
           ),
         ),
+        iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            icon: const Icon(
+              Icons.access_time_outlined,
+              color: AppColors.goldTint,
+            ),
+            onPressed: () {
+              Get.to(() => const TimeSetupScreen());
+            },
+          ),
+        ],
       ),
       body: SafeArea(
         child: isLoading
@@ -283,11 +250,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                             // Gas Prices as grouped card
                             Container(
                               decoration: BoxDecoration(
-                                color: cardWhite,
-                                borderRadius: BorderRadius.circular(14),
+                                color: AppColors.card,
+                                borderRadius: BorderRadius.circular(AppRadius.card),
+                                border: Border.all(color: AppColors.line, width: 1.0),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.black.withOpacity(0.05),
+                                    color: Colors.black.withOpacity(0.04),
                                     blurRadius: 10,
                                     offset: const Offset(0, 2),
                                   ),
@@ -378,10 +346,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.currency_exchange_rounded,
                               color1: const Color(0xFFAF52DE),
                               color2: const Color(0xFF5856D6),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "World Currencies Price",
-                                  endPoint: "https://tradingeconomics.com/currencies",
+                                  endPoint:
+                                      "https://tradingeconomics.com/currencies",
                                 ),
                               ),
                             ),
@@ -391,10 +361,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.currency_bitcoin_rounded,
                               color1: const Color(0xFF5856D6),
                               color2: const Color(0xFF343396),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "World Crypto Price",
-                                  endPoint: "https://tradingeconomics.com/crypto",
+                                  endPoint:
+                                      "https://tradingeconomics.com/crypto",
                                 ),
                               ),
                             ),
@@ -404,10 +376,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.analytics_rounded,
                               color1: const Color(0xFF5E5CE6),
                               color2: const Color(0xFF24235C),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "World Bonds",
-                                  endPoint: "https://tradingeconomics.com/bonds",
+                                  endPoint:
+                                      "https://tradingeconomics.com/bonds",
                                 ),
                               ),
                             ),
@@ -419,10 +393,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.trending_up_rounded,
                               color1: const Color(0xFF34C759),
                               color2: const Color(0xFF1D943B),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "GDP Growth Rate By Country",
-                                  endPoint: "https://tradingeconomics.com/country-list/gdp-growth-rate?continent=world",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/gdp-growth-rate?continent=world",
                                 ),
                               ),
                             ),
@@ -432,10 +408,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.people_rounded,
                               color1: const Color(0xFF30B0C7),
                               color2: const Color(0xFF1E8A9C),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "Employment Rate",
-                                  endPoint: "https://tradingeconomics.com/country-list/employment-rate",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/employment-rate",
                                 ),
                               ),
                             ),
@@ -445,10 +423,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.person_search_rounded,
                               color1: const Color(0xFFFF453A),
                               color2: const Color(0xFFD70015),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "Unemployment Rate",
-                                  endPoint: "https://tradingeconomics.com/country-list/unemployment-rate?continent=world",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/unemployment-rate?continent=world",
                                 ),
                               ),
                             ),
@@ -458,10 +438,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.payments_rounded,
                               color1: const Color(0xFF32D74B),
                               color2: const Color(0xFF248A3D),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "Minimum Wages",
-                                  endPoint: "https://tradingeconomics.com/country-list/minimum-wages",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/minimum-wages",
                                 ),
                               ),
                             ),
@@ -473,10 +455,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.account_balance_rounded,
                               color1: const Color(0xFF007AFF),
                               color2: const Color(0xFF0040DD),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "Central Bank Balance Sheet",
-                                  endPoint: "https://tradingeconomics.com/country-list/central-bank-balance-sheet",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/central-bank-balance-sheet",
                                 ),
                               ),
                             ),
@@ -486,10 +470,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.savings_rounded,
                               color1: const Color(0xFF64D2FF),
                               color2: const Color(0xFF007AFF),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "Foreign Exchange Reserves",
-                                  endPoint: "https://tradingeconomics.com/country-list/foreign-exchange-reserves",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/foreign-exchange-reserves",
                                 ),
                               ),
                             ),
@@ -501,10 +487,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.oil_barrel_rounded,
                               color1: const Color(0xFFFF9500),
                               color2: const Color(0xFF8B4513),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "Crude Oil Production",
-                                  endPoint: "https://tradingeconomics.com/country-list/crude-oil-production",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/crude-oil-production",
                                 ),
                               ),
                             ),
@@ -514,10 +502,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.toll_rounded,
                               color1: const Color(0xFFFFD60A),
                               color2: const Color(0xFFFF9F0A),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "Gold Reserves",
-                                  endPoint: "https://tradingeconomics.com/country-list/gold-reserves",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/gold-reserves",
                                 ),
                               ),
                             ),
@@ -529,10 +519,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.bar_chart_rounded,
                               color1: const Color(0xFF34C759),
                               color2: const Color(0xFF135D26),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "GDP Per Capita",
-                                  endPoint: "https://tradingeconomics.com/country-list/gdp-per-capita",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/gdp-per-capita",
                                 ),
                               ),
                             ),
@@ -542,10 +534,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.shopping_cart_rounded,
                               color1: const Color(0xFF30D158),
                               color2: const Color(0xFF1D943B),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "GDP Per Capita PPP",
-                                  endPoint: "https://tradingeconomics.com/country-list/gdp-per-capita-ppp",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/gdp-per-capita-ppp",
                                 ),
                               ),
                             ),
@@ -557,10 +551,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.security_rounded,
                               color1: const Color(0xFF8E8E93),
                               color2: const Color(0xFF48484A),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "Military Expenditure",
-                                  endPoint: "https://tradingeconomics.com/country-list/military-expenditure",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/military-expenditure",
                                 ),
                               ),
                             ),
@@ -570,10 +566,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.business_rounded,
                               color1: const Color(0xFF5856D6),
                               color2: const Color(0xFF24235C),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "Corporate Tax Rate",
-                                  endPoint: "https://tradingeconomics.com/country-list/corporate-tax-rate",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/corporate-tax-rate",
                                 ),
                               ),
                             ),
@@ -583,10 +581,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.person_rounded,
                               color1: const Color(0xFFBF5AF2),
                               color2: const Color(0xFF5E5CE6),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "Personal Income Tax Rate",
-                                  endPoint: "https://tradingeconomics.com/country-list/personal-income-tax-rate",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/personal-income-tax-rate",
                                 ),
                               ),
                             ),
@@ -598,10 +598,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.local_hospital_rounded,
                               color1: const Color(0xFFFF375F),
                               color2: const Color(0xFFBF1131),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "Hospitals",
-                                  endPoint: "https://tradingeconomics.com/country-list/hospitals",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/hospitals",
                                 ),
                               ),
                             ),
@@ -611,10 +613,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.health_and_safety_rounded,
                               color1: const Color(0xFFFF2D55),
                               color2: const Color(0xFFD70015),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "Medical Doctors",
-                                  endPoint: "https://tradingeconomics.com/country-list/medical-doctors",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/medical-doctors",
                                 ),
                               ),
                             ),
@@ -624,10 +628,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.bed_rounded,
                               color1: const Color(0xFFFF453A),
                               color2: const Color(0xFFBF1131),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "ICU Beds",
-                                  endPoint: "https://tradingeconomics.com/country-list/icu-beds",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/icu-beds",
                                 ),
                               ),
                             ),
@@ -637,10 +643,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.medical_services_rounded,
                               color1: const Color(0xFFFF375F),
                               color2: const Color(0xFFFF2D55),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "Nurses",
-                                  endPoint: "https://tradingeconomics.com/country-list/nurses",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/nurses",
                                 ),
                               ),
                             ),
@@ -652,10 +660,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.cloud_rounded,
                               color1: const Color(0xFF636366),
                               color2: const Color(0xFF1C1C1E),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "CO2 Emissions",
-                                  endPoint: "https://tradingeconomics.com/country-list/co2-emissions",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/co2-emissions",
                                 ),
                               ),
                             ),
@@ -665,10 +675,12 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                               icon: Icons.storage_rounded,
                               color1: const Color(0xFF0A84FF),
                               color2: const Color(0xFF0040DD),
-                              onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                              onTap: () => Get.find<GoogleAdsController>()
+                                  .navigateWithAd(
                                 nextPage: const DataDetailsScreen(
                                   title: "Natural Gas Stocks Capacity",
-                                  endPoint: "https://tradingeconomics.com/country-list/natural-gas-stocks-capacity",
+                                  endPoint:
+                                      "https://tradingeconomics.com/country-list/natural-gas-stocks-capacity",
                                 ),
                               ),
                             ),

@@ -7,6 +7,7 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:get/get.dart';
 import 'package:usa_gas_price/model/gas_info.dart';
 import 'package:usa_gas_price/controller/google_ads_controller.dart';
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class GasStateWisePrice extends StatefulWidget {
   final Gasinfo gasinfo;
@@ -19,19 +20,19 @@ class GasStateWisePrice extends StatefulWidget {
 class _GasStateWiseGasPriceState extends State<GasStateWisePrice> {
   final GasController _gasController = Get.find();
 
-  // Modern iOS color palette
-  final Color primaryBlue = const Color(0xFF007AFF);
-  final Color darkBlue = const Color(0xFF0A4B9A);
-  final Color lightBlue = const Color(0xFF4DA6FF);
-  final Color backgroundGray = const Color(0xFFF2F2F7);
-  final Color cardWhite = const Color(0xFFFFFFFF);
-  final Color textPrimary = const Color(0xFF1C1C1E);
-  final Color textSecondary = const Color(0xFF8E8E93);
-  final Color separatorGray = const Color(0xFFD1D1D6);
-  final Color successGreen = const Color(0xFF34C759);
-  final Color warningOrange = const Color(0xFFFF9500);
-  final Color errorRed = const Color(0xFFFF3B30);
-  final Color purpleAccent = const Color(0xFFAF52DE);
+  // Mockup Palette Tokens
+  final Color primaryBlue = AppColors.brick;
+  final Color darkBlue = AppColors.brickDark;
+  final Color lightBlue = AppColors.gold;
+  final Color backgroundGray = AppColors.cream;
+  final Color cardWhite = AppColors.card;
+  final Color textPrimary = AppColors.ink;
+  final Color textSecondary = AppColors.textMuted;
+  final Color separatorGray = AppColors.line;
+  final Color successGreen = AppColors.sage;
+  final Color warningOrange = AppColors.gold;
+  final Color errorRed = AppColors.brick;
+  final Color purpleAccent = AppColors.inkSoft;
 
   @override
   void initState() {
@@ -71,36 +72,18 @@ class _GasStateWiseGasPriceState extends State<GasStateWisePrice> {
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
       leadingWidth: 50,
-      backgroundColor: cardWhite,
+      backgroundColor: AppColors.ink,
       elevation: 0,
       centerTitle: true,
-      systemOverlayStyle: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-      ),
       title: Text(
-        "${widget.gasinfo.city} Gas Price".toUpperCase(),
-        style: TextStyle(
-          color: primaryBlue,
-          fontFamily: "SF Pro Display",
-          fontSize:
-              16.0, // Reduced font size for consistency with gas_price.dart
+        "${widget.gasinfo.city} Gas Price",
+        style: AppTextStyles.display(
+          color: Colors.white,
+          fontSize: 18.0,
           fontWeight: FontWeight.w600,
-          letterSpacing: 0.5,
         ),
       ),
-      iconTheme: IconThemeData(color: primaryBlue),
-      flexibleSpace: Container(
-        decoration: BoxDecoration(
-          color: cardWhite,
-          border: Border(
-            bottom: BorderSide(
-              color: separatorGray,
-              width: 0.33,
-            ),
-          ),
-        ),
-      ),
+      iconTheme: const IconThemeData(color: Colors.white),
     );
   }
 
@@ -118,11 +101,10 @@ class _GasStateWiseGasPriceState extends State<GasStateWisePrice> {
               const SizedBox(height: 12), // Tighter spacing
               Text(
                 "Fetching Details",
-                style: TextStyle(
+                style: AppTextStyles.body(
                   color: textPrimary,
-                  fontSize: 14, // Smaller font for less clutter
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  fontFamily: "SF Pro Text",
                 ),
               ),
             ],
@@ -208,26 +190,22 @@ class _GasStateWiseGasPriceState extends State<GasStateWisePrice> {
                   Expanded(
                     child: Text(
                       _gasController.getGasDetails[index].city,
-                      style: TextStyle(
+                      style: AppTextStyles.display(
                         color: textPrimary,
-                        fontFamily: "SF Pro Display",
-                        fontSize:
-                            isFirstItem ? 18.0 : 16.0, // Reduced font sizes
+                        fontSize: isFirstItem ? 18.0 : 16.0,
                         fontWeight: FontWeight.w600,
-                        letterSpacing: -0.3,
                       ),
                     ),
                   ),
                 ],
               ),
               if (isFirstItem) ...[
-                const SizedBox(height: 4), // Tighter spacing
+                const SizedBox(height: 4),
                 Text(
                   "Current Gas Prices",
-                  style: TextStyle(
+                  style: AppTextStyles.body(
                     color: textSecondary,
-                    fontFamily: "SF Pro Text",
-                    fontSize: 13.0, // Smaller font
+                    fontSize: 13.0,
                     fontWeight: FontWeight.w400,
                   ),
                 ),
@@ -266,11 +244,10 @@ class _GasStateWiseGasPriceState extends State<GasStateWisePrice> {
                 Text(
                   DateFormat('MMM d, yyyy')
                       .format(DateTime.now().toUtc().toLocal()),
-                  style: TextStyle(
+                  style: AppTextStyles.eyebrow(
                     color: successGreen,
-                    fontSize: 11, // Smaller font
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    fontFamily: "SF Pro Text",
                   ),
                 ),
               ],
@@ -318,25 +295,21 @@ class _GasStateWiseGasPriceState extends State<GasStateWisePrice> {
               const SizedBox(width: 8), // Reduced spacing
               Text(
                 "Regular Gas",
-                style: TextStyle(
+                style: AppTextStyles.body(
                   color: textSecondary,
-                  fontFamily: "SF Pro Text",
-                  fontSize: 14.0, // Smaller font
+                  fontSize: 14.0,
                   fontWeight: FontWeight.w500,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12), // Reduced spacing
+          const SizedBox(height: 12),
           Text(
             _gasController.getGasDetails[index].regular,
-            style: TextStyle(
+            style: AppTextStyles.displayTabular(
               color: primaryBlue,
-              fontFamily: "SF Pro Display",
-              fontSize: 28, // Reduced font size for balance
+              fontSize: 28,
               fontWeight: FontWeight.w700,
-              height: 1.1,
-              letterSpacing: -0.5, // Adjusted for better readability
             ),
           ),
         ],
@@ -434,23 +407,19 @@ class _GasStateWiseGasPriceState extends State<GasStateWisePrice> {
         const SizedBox(height: 6), // Tighter spacing
         Text(
           title,
-          style: TextStyle(
+          style: AppTextStyles.eyebrow(
             color: textSecondary,
-            fontFamily: "SF Pro Text",
-            fontSize: 11.0, // Smaller font
+            fontSize: 12.0,
             fontWeight: FontWeight.w500,
-            letterSpacing: 0.1,
           ),
         ),
-        const SizedBox(height: 4), // Tighter spacing
+        const SizedBox(height: 4),
         Text(
           price,
-          style: TextStyle(
+          style: AppTextStyles.tabularPrice(
             color: color,
-            fontFamily: "SF Pro Display",
-            fontSize: 15.0, // Smaller font for proportion
+            fontSize: 15.0,
             fontWeight: FontWeight.w600,
-            letterSpacing: -0.3,
           ),
         ),
       ],

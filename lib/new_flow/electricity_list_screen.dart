@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:html/parser.dart' as parser;
+import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class ElectricityListScreen extends StatefulWidget {
   const ElectricityListScreen({super.key});
@@ -89,53 +90,37 @@ class _ElectricityListScreenState extends State<ElectricityListScreen> {
   }
 
   Color _getChangeColor(String change) {
-    if (change.contains('+')) return Colors.green;
-    if (change.contains('-')) return Colors.red;
-    return Colors.grey;
+    if (change.contains('+')) return AppColors.sage;
+    if (change.contains('-')) return AppColors.brick;
+    return AppColors.textMuted;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: backgroundGray,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(56),
-        child: AppBar(
-          backgroundColor: cardWhite.withOpacity(0.95),
-          elevation: 0,
-          systemOverlayStyle: SystemUiOverlayStyle.dark,
-          centerTitle: true,
-          title: Text(
-            "USA ELECTRICITY PRICES",
-            style: TextStyle(
-              color: primaryOrange,
-              fontFamily: "SF Pro Display",
-              fontSize: 16.0,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios_new_rounded,
-                color: primaryOrange, size: 20),
-            onPressed: () => Get.back(),
-          ),
-          flexibleSpace: Container(
-            decoration: BoxDecoration(
-              color: cardWhite.withOpacity(0.95),
-              border: const Border(
-                bottom: BorderSide(
-                  color: Color(0xFFE5E5EA),
-                  width: 0.33,
-                ),
-              ),
-            ),
+      backgroundColor: AppColors.cream,
+      appBar: AppBar(
+        backgroundColor: AppColors.ink,
+        elevation: 0,
+        centerTitle: true,
+        title: Text(
+          "USA Electricity Prices",
+          style: AppTextStyles.display(
+            color: Colors.white,
+            fontSize: 18.0,
+            fontWeight: FontWeight.w600,
           ),
         ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded,
+              color: Colors.white, size: 20),
+          onPressed: () => Get.back(),
+        ),
+        iconTheme: const IconThemeData(color: Colors.white),
       ),
       body: SafeArea(
         child: isLoading
-            ? Center(child: CircularProgressIndicator(color: primaryOrange))
+            ? const Center(child: CircularProgressIndicator(color: AppColors.brick))
             : errorMessage.isNotEmpty
                 ? Center(child: Text(errorMessage))
                 : electricityPrices.isEmpty
@@ -205,18 +190,16 @@ class _ElectricityListScreenState extends State<ElectricityListScreen> {
                 children: [
                   Text(
                     data['location'] ?? '',
-                    style: TextStyle(
-                      color: textPrimary,
-                      fontFamily: "SF Pro Text",
+                    style: AppTextStyles.display(
+                      color: AppColors.ink,
                       fontSize: 15.0,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   Text(
                     "Electricity Price",
-                    style: TextStyle(
-                      color: textSecondary,
-                      fontFamily: "SF Pro Text",
+                    style: AppTextStyles.body(
+                      color: AppColors.textMuted,
                       fontSize: 12.0,
                     ),
                   ),
@@ -228,19 +211,17 @@ class _ElectricityListScreenState extends State<ElectricityListScreen> {
               children: [
                 Text(
                   data['price'] ?? 'N/A',
-                  style: TextStyle(
-                    color: textPrimary,
-                    fontFamily: "SF Pro Display",
+                  style: AppTextStyles.tabularPrice(
+                    color: AppColors.ink,
                     fontSize: 18.0,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 Text(
                   change,
-                  style: TextStyle(
+                  style: AppTextStyles.tabularPrice(
                     color: _getChangeColor(change),
-                    fontFamily: "SF Pro Text",
-                    fontSize: 11.0,
+                    fontSize: 12.0,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

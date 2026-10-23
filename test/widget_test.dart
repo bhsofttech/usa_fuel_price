@@ -8,6 +8,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:usa_gas_price/controller/gas_controller.dart';
+import 'package:usa_gas_price/pages/diesel_ev_tab_screen.dart';
 import 'package:usa_gas_price/theme/design_tokens.dart';
 
 void main() {
@@ -22,5 +24,40 @@ void main() {
     );
 
     expect(find.text('Test'), findsOneWidget);
+  });
+
+  test('Map selection tokens are defined with high contrast', () {
+    expect(AppColors.mapSelected, const Color(0xFF2563EB));
+    expect(AppColors.mapSelectedBorder, const Color(0xFF0F172A));
+    expect(AppColors.mapSelected, isNot(equals(AppColors.gold)));
+    expect(AppColors.mapSelected, isNot(equals(AppColors.sage)));
+    expect(AppColors.mapSelected, isNot(equals(AppColors.brick)));
+  });
+
+  test('GasController supports both gasInfo and evInfo lists concurrently', () {
+    final controller = GasController();
+    expect(controller.gasInfo, isEmpty);
+    expect(controller.evInfo, isEmpty);
+    expect(controller.showGasLoading.value, false);
+    expect(controller.showEvLoading.value, false);
+  });
+
+  testWidgets('DieselEvTabScreen renders TabBar with Diesel and EV Charging tabs', (WidgetTester tester) async {
+    Get.put(GasController());
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: buildAppTheme(),
+        home: const DieselEvTabScreen(),
+      ),
+    );
+
+    expect(find.text('USA Diesel & EV Prices'), findsOneWidget);
+    expect(find.text('Diesel'), findsWidgets);
+    expect(find.text('EV Charging'), findsOneWidget);
+    expect(find.byType(TabBar), findsOneWidget);
+    expect(find.byType(TabBarView), findsOneWidget);
+
+    final tabBarView = tester.widget<TabBarView>(find.byType(TabBarView));
+    expect(tabBarView.physics, isA<NeverScrollableScrollPhysics>());
   });
 }

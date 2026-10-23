@@ -117,7 +117,8 @@ class _CrudeOilListScreenState extends State<CrudeOilListScreen> {
             : errorMessage.isNotEmpty
                 ? Center(child: Text(errorMessage))
                 : ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6, vertical: 16),
                     physics: const BouncingScrollPhysics(),
                     itemCount: crudeOilPrices.length,
                     itemBuilder: (context, index) {

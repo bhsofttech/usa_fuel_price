@@ -3,15 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:get/get.dart';
 import 'package:usa_gas_price/controller/gas_controller.dart';
-import 'package:usa_gas_price/controller/google_ads_controller.dart';
-import 'package:usa_gas_price/pages/gas_state_wise_price.dart';
 import 'package:usa_gas_price/theme/design_tokens.dart';
 import 'package:usa_gas_price/time/time_setup_screen.dart';
 
 import '../widgets/data_widget.dart';
 
 class DesialPrice extends StatefulWidget {
-  const DesialPrice({super.key});
+  final bool showAppBar;
+  const DesialPrice({super.key, this.showAppBar = true});
 
   @override
   State<DesialPrice> createState() => _DesialPriceState();
@@ -57,6 +56,10 @@ class _DesialPriceState extends State<DesialPrice>
   }
 
   Future<void> callApi() async {
+    if (_gasController.gasInfo.isNotEmpty) {
+      _animationController.forward();
+      return;
+    }
     await _gasController.fetchGasPrice(endPoint: "/state-gas-price-averages/");
     _animationController.forward();
   }
@@ -71,12 +74,14 @@ class _DesialPriceState extends State<DesialPrice>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: backgroundGray,
-      appBar: _buildAppBar(),
+      appBar: widget.showAppBar ? _buildAppBar() : null,
       body: SafeArea(
+        top: widget.showAppBar,
         child: Container(
           color: backgroundGray,
           child: Obx(
-            () => _gasController.showGasLoading.value
+            () => (_gasController.showGasLoading.value &&
+                    _gasController.gasInfo.isEmpty)
                 ? _buildLoadingState()
                 : _buildDieselPriceContent(),
           ),
@@ -150,7 +155,7 @@ class _DesialPriceState extends State<DesialPrice>
 
   Widget _buildHeaderStats() {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.card),
@@ -218,7 +223,7 @@ class _DesialPriceState extends State<DesialPrice>
     return FadeTransition(
       opacity: _fadeAnimation,
       child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
         itemCount: _gasController.gasInfo.length,
         separatorBuilder: (context, index) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
@@ -228,26 +233,87 @@ class _DesialPriceState extends State<DesialPrice>
     );
   }
 
+  static const Map<String, String> _stateNameToAbbrev = {
+    'ALABAMA': 'AL',
+    'ALASKA': 'AK',
+    'ARIZONA': 'AZ',
+    'ARKANSAS': 'AR',
+    'CALIFORNIA': 'CA',
+    'COLORADO': 'CO',
+    'CONNECTICUT': 'CT',
+    'DELAWARE': 'DE',
+    'FLORIDA': 'FL',
+    'GEORGIA': 'GA',
+    'HAWAII': 'HI',
+    'IDAHO': 'ID',
+    'ILLINOIS': 'IL',
+    'INDIANA': 'IN',
+    'IOWA': 'IA',
+    'KANSAS': 'KS',
+    'KENTUCKY': 'KY',
+    'LOUISIANA': 'LA',
+    'MAINE': 'ME',
+    'MARYLAND': 'MD',
+    'MASSACHUSETTS': 'MA',
+    'MICHIGAN': 'MI',
+    'MINNESOTA': 'MN',
+    'MISSISSIPPI': 'MS',
+    'MISSOURI': 'MO',
+    'MONTANA': 'MT',
+    'NEBRASKA': 'NE',
+    'NEVADA': 'NV',
+    'NEW HAMPSHIRE': 'NH',
+    'NEW JERSEY': 'NJ',
+    'NEW MEXICO': 'NM',
+    'NEW YORK': 'NY',
+    'NORTH CAROLINA': 'NC',
+    'NORTH DAKOTA': 'ND',
+    'OHIO': 'OH',
+    'OKLAHOMA': 'OK',
+    'OREGON': 'OR',
+    'PENNSYLVANIA': 'PA',
+    'RHODE ISLAND': 'RI',
+    'SOUTH CAROLINA': 'SC',
+    'SOUTH DAKOTA': 'SD',
+    'TENNESSEE': 'TN',
+    'TEXAS': 'TX',
+    'UTAH': 'UT',
+    'VERMONT': 'VT',
+    'VIRGINIA': 'VA',
+    'WASHINGTON': 'WA',
+    'WEST VIRGINIA': 'WV',
+    'WISCONSIN': 'WI',
+    'WYOMING': 'WY',
+    'DISTRICT OF COLUMBIA': 'DC',
+  };
+
+  String? _getStateAbbrev(String city) {
+    final upper = city.trim().toUpperCase();
+    if (_stateNameToAbbrev.containsKey(upper)) return _stateNameToAbbrev[upper];
+    if (_stateNameToAbbrev.containsValue(upper)) return upper;
+    return null;
+  }
+
   Widget _buildDieselPriceCard(int index) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         color: AppColors.card,
-        border: Border.all(color: AppColors.line, width: 1.0),
+        border: Border.all(color: AppColors.line, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: AppColors.ink.withValues(alpha: 0.05),
             blurRadius: 10,
             spreadRadius: 0,
-            offset: const Offset(0, 2),
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           child: Row(
             children: [
               _buildStateInfo(index),
@@ -261,43 +327,57 @@ class _DesialPriceState extends State<DesialPrice>
   }
 
   Widget _buildStateInfo(int index) {
+    final city = _gasController.gasInfo[index].city;
+    final stateCode = _getStateAbbrev(city);
+
     return Expanded(
       flex: 2,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: AppColors.brick,
-                  shape: BoxShape.circle,
+          if (stateCode != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.ink,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                stateCode,
+                style: AppTextStyles.eyebrow(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.5,
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  _gasController.gasInfo[index].city,
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  city,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.display(
                     color: AppColors.ink,
-                    fontSize: 16.0,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 17.0,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.only(left: 14),
-            child: Text(
-              "STATE DIESEL RATE",
-              style: AppTextStyles.eyebrow(
-                color: AppColors.textMuted,
-                fontSize: 12.0,
-              ),
+                const SizedBox(height: 2),
+                Text(
+                  "STATE DIESEL RATE",
+                  style: AppTextStyles.eyebrow(
+                    color: AppColors.textMuted,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -306,33 +386,40 @@ class _DesialPriceState extends State<DesialPrice>
   }
 
   Widget _buildPriceSection(int index) {
+    final rawPrice = _gasController.gasInfo[index].diesel;
+    final displayPrice = rawPrice.startsWith('\$') ? rawPrice : '\$$rawPrice';
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),
-        color: AppColors.cream.withValues(alpha: 0.6),
+        color: AppColors.brickDark.withValues(alpha: 0.06),
         border: Border.all(
-          color: AppColors.line,
-          width: 0.8,
+          color: AppColors.brickDark.withValues(alpha: 0.28),
+          width: 1.2,
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
-            _gasController.gasInfo[index].diesel,
-            style: AppTextStyles.tabularPrice(
-              color: AppColors.brick,
-              fontSize: 18.0,
-              fontWeight: FontWeight.w700,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              displayPrice,
+              style: AppTextStyles.tabularPrice(
+                color: AppColors.ink,
+                fontSize: 18.0,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
           const SizedBox(height: 2),
           Text(
             "Per Gallon",
             style: AppTextStyles.eyebrow(
-              color: AppColors.textMuted,
-              fontSize: 12.0,
+              color: AppColors.brickDark,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],

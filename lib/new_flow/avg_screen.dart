@@ -237,7 +237,7 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
                       child: SingleChildScrollView(
                         physics: const BouncingScrollPhysics(),
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 14.0, vertical: 12.0),
+                            horizontal: 6.0, vertical: 12.0),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [

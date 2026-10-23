@@ -193,7 +193,7 @@ class _CanadaGasScreenState extends State<CanadaGasScreen> {
             itemBuilder: (context, index) {
               final item = prices[index];
               return Card(
-                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                 child: ListTile(
                   leading: Text(
                     item.state,

@@ -10,7 +10,7 @@ class AppColors {
   static const Color card = Color(0xFFFFFFFF);
   static const Color gold = Color(0xFFB8912F);
   static const Color sage = Color(0xFF5B7657);
-  static const Color line = Color(0xFFE4DCC7);
+  static const Color line = Color(0xFFD4C8B5);
   static const Color textMuted = Color(0xFF6B6455);
   static const Color textOnInkSecondary = Color(0xFFC9C2AC);
   static const Color textOnInkMuted = Color(0xFF8D8975);
@@ -29,6 +29,11 @@ class AppColors {
   static const Color negativeRed = Color(0xFFA63A34);
   static const Color warningGold = Color(0xFFB8912F);
   static const Color iconMuted = Color(0xFF6B6455);
+
+  // Map state selection tokens
+  static const Color mapSelected = Color(0xFF2563EB); // Vibrant eye-catching royal blue
+  static const Color mapSelectedBorder = Color(0xFF0F172A); // High-contrast dark ink border
+  static const Color mapSelectedGlow = Color(0x552563EB); // Soft selection glow
 }
 
 class AppSizes {
@@ -149,9 +154,26 @@ class AppTextStyles {
       color: isSelected ? AppColors.navSelected : AppColors.navUnselected,
     );
   }
+
+  /// Placeholder / hint text style for input fields
+  /// Visibly lighter and softer weight (w400) than actual inputted data
+  static TextStyle hint({
+    double fontSize = 12.5,
+    FontWeight fontWeight = FontWeight.w400,
+    Color? color,
+    double? height,
+  }) {
+    return GoogleFonts.inter(
+      fontSize: fontSize < AppSizes.minCaptionFontSize ? AppSizes.minCaptionFontSize : fontSize,
+      fontWeight: fontWeight,
+      color: color ?? AppColors.textMuted.withValues(alpha: 0.50),
+      height: height,
+    );
+  }
 }
 
 class AppSpacing {
+  static const double screenHorizontal = 6.0;
   static const double xs = 4.0;
   static const double sm = 8.0;
   static const double md = 14.0;
@@ -173,7 +195,7 @@ class AppRadius {
 }
 
 class AppBorders {
-  static final BoxBorder card = Border.all(color: AppColors.line, width: 1.0);
+  static final BoxBorder card = Border.all(color: AppColors.line, width: 1.2);
   static final BoxBorder cardStrong = Border.all(color: AppColors.line, width: 2.0);
 }
 
@@ -217,6 +239,13 @@ ThemeData buildAppTheme() {
           borderRadius: BorderRadius.circular(AppRadius.card),
         ),
         padding: const EdgeInsets.symmetric(vertical: 14),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      hintStyle: GoogleFonts.inter(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w400,
+        color: AppColors.textMuted.withValues(alpha: 0.50),
       ),
     ),
   );

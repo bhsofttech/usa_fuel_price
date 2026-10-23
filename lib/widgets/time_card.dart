@@ -31,24 +31,20 @@ class TimeCard extends StatelessWidget {
       }
     }
 
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final textTheme = theme.textTheme;
-
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        borderRadius: BorderRadius.circular(10),
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         border: Border.all(
-          color: colorScheme.outline.withValues(alpha: 0.3),
-          width: 0.5,
+          color: AppColors.line,
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            color: AppColors.ink.withValues(alpha: 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -61,9 +57,9 @@ class TimeCard extends StatelessWidget {
             //   transition: Transition.cupertino,
             // );
           },
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.cardLarge),
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
               children: [
                 // City and Country
@@ -73,21 +69,20 @@ class TimeCard extends StatelessWidget {
                     children: [
                       Text(
                         item.city,
-                        style: textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 15,
-                          color: colorScheme.onSurface,
-                          letterSpacing: -0.3,
+                        style: AppTextStyles.display(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          color: AppColors.ink,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         item.country.toUpperCase(),
-                        style: textTheme.bodySmall?.copyWith(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          color: colorScheme.onSurfaceVariant,
-                          letterSpacing: 0.3,
+                        style: AppTextStyles.eyebrow(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textMuted,
+                          letterSpacing: 0.5,
                         ),
                       ),
                     ],
@@ -101,12 +96,10 @@ class TimeCard extends StatelessWidget {
                   children: [
                     Text(
                       displayTime,
-                      style: textTheme.headlineMedium?.copyWith(
+                      style: AppTextStyles.tabularPrice(
                         fontSize: 22,
-                        fontWeight: FontWeight.w400,
-                        color: colorScheme.onSurface,
-                        letterSpacing: -0.5,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
                       ),
                     ),
                     if (amPm.isNotEmpty)
@@ -114,10 +107,10 @@ class TimeCard extends StatelessWidget {
                         padding: const EdgeInsets.only(left: 4.0),
                         child: Text(
                           amPm,
-                          style: textTheme.bodySmall?.copyWith(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w400,
-                            color: colorScheme.onSurfaceVariant,
+                          style: AppTextStyles.eyebrow(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textMuted,
                           ),
                         ),
                       ),

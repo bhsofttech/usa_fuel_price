@@ -115,7 +115,8 @@ class _NaturalGasListScreenState extends State<NaturalGasListScreen> {
             : errorMessage.isNotEmpty
                 ? Center(child: Text(errorMessage))
                 : ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6, vertical: 16),
                     physics: const BouncingScrollPhysics(),
                     itemCount: naturalGasPrices.length,
                     itemBuilder: (context, index) {

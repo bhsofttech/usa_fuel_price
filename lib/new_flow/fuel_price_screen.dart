@@ -70,7 +70,7 @@ class _FuelPriceScreenState extends State<FuelPriceScreen>
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 12.0),
+          padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 12.0),
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Column(

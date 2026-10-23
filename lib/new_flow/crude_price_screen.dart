@@ -203,7 +203,7 @@ class _CrudeOilPricesScreenState extends State<CrudeOilPricesScreen>
                       child: SingleChildScrollView(
                         physics: const BouncingScrollPhysics(),
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 16.0, vertical: 16.0),
+                            horizontal: 6.0, vertical: 16.0),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -264,15 +264,15 @@ class _CrudeOilPricesScreenState extends State<CrudeOilPricesScreen>
 
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         color: AppColors.card,
-        border: Border.all(color: AppColors.line, width: 1.0),
+        border: Border.all(color: AppColors.line, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: AppColors.ink.withValues(alpha: 0.05),
             blurRadius: 10,
             spreadRadius: 0,
-            offset: const Offset(0, 2),
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -284,21 +284,21 @@ class _CrudeOilPricesScreenState extends State<CrudeOilPricesScreen>
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(
                     color: AppColors.brick.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(AppRadius.marker),
                   ),
                   child: const Icon(Icons.oil_barrel_rounded,
-                      color: AppColors.brick, size: 20),
+                      color: AppColors.brick, size: 22),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     '${item['state']} - ${item['blend']}',
                     style: AppTextStyles.display(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.ink,
                     ),
                   ),
@@ -313,33 +313,53 @@ class _CrudeOilPricesScreenState extends State<CrudeOilPricesScreen>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Current Price',
+                    Text('CURRENT PRICE',
                         style: AppTextStyles.eyebrow(
-                            color: AppColors.textMuted, fontSize: 12)),
+                            color: AppColors.textMuted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5)),
                     const SizedBox(height: 4),
                     Text('\$${item['price']}',
                         style: AppTextStyles.displayTabular(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.brick)),
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.ink)),
                   ],
                 ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(item['changePercent'],
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: changeColor.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                            color: changeColor.withValues(alpha: 0.3),
+                            width: 1.0),
+                      ),
+                      child: Text(
+                        item['changePercent'],
                         style: AppTextStyles.tabularPrice(
-                            color: changeColor,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16)),
+                          color: changeColor,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14.5,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
                     Text('Trend: ${item['change']}',
                         style: AppTextStyles.body(
-                            color: changeColor, fontSize: 12)),
+                            color: changeColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600)),
                   ],
                 ),
               ],
             ),
-            const Divider(height: 24, thickness: 0.5, color: AppColors.line),
+            const Divider(height: 24, thickness: 1.0, color: AppColors.line),
             _buildDetailRow('Unit', item['unit'] ?? ''),
             const SizedBox(height: 8),
             _buildDetailRow('Week Low/High', item['lowHighWeek'] ?? ''),
@@ -359,12 +379,14 @@ class _CrudeOilPricesScreenState extends State<CrudeOilPricesScreen>
       children: [
         Text(label,
             style: AppTextStyles.eyebrow(
-                color: AppColors.textMuted, fontSize: 12)),
+                color: AppColors.textMuted,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600)),
         Text(value,
             style: AppTextStyles.body(
                 color: AppColors.ink,
-                fontSize: 14,
-                fontWeight: FontWeight.w500)),
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600)),
       ],
     );
   }

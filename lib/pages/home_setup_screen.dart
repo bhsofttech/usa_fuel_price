@@ -6,8 +6,7 @@ import 'package:usa_gas_price/controller/stock_controller.dart';
 import 'package:usa_gas_price/controller/update_controller.dart';
 import 'package:usa_gas_price/new_flow/crude_price_screen.dart';
 import 'package:usa_gas_price/new_flow/fuel_price_screen.dart';
-import 'package:usa_gas_price/pages/desial_price.dart';
-import 'package:usa_gas_price/pages/ev_price.dart';
+import 'package:usa_gas_price/pages/diesel_ev_tab_screen.dart';
 import 'package:usa_gas_price/pages/gas_price.dart';
 import 'package:usa_gas_price/pages/map_screen.dart';
 import 'package:usa_gas_price/pages/market/market_page.dart';
@@ -100,21 +99,16 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
           child: Column(children: [
             _selectedIndex == 0
                 ? const Expanded(child: GasMapHitTestApp())
-                //const Expanded(child: NationalAvgPrice())
                 : _selectedIndex == 1
                     ? const Expanded(child: GasPrice())
-                    //const Expanded(child: GasPricesScreen())
                     : _selectedIndex == 2
                         ? const Expanded(child: FuelPriceScreen())
                         : _selectedIndex == 3
-                            ? const Expanded(child: DesialPrice())
-                            //const Expanded(child: DieselPriceScreen())
+                            ? const Expanded(child: DieselEvTabScreen())
                             : _selectedIndex == 4
-                                ? const Expanded(child: EvPrice())
-                                : _selectedIndex == 5
-                                    ? const Expanded(child: MarketPage())
-                                    : const Expanded(
-                                        child: CrudeOilPricesScreen())
+                                ? const Expanded(child: MarketPage())
+                                : const Expanded(
+                                    child: CrudeOilPricesScreen())
           ]),
         ),
       ),
@@ -126,7 +120,7 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.pill),
             color: AppColors.ink,
@@ -173,28 +167,22 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
                   index: 2,
                 ),
                 _buildNavItem(
-                  icon: Icons.oil_barrel_outlined,
-                  activeIcon: Icons.oil_barrel,
-                  label: 'Diesel',
+                  icon: Icons.ev_station_outlined,
+                  activeIcon: Icons.ev_station,
+                  label: 'Diesel/EV',
                   index: 3,
-                ),
-                _buildNavItem(
-                  icon: Icons.electric_bolt_outlined,
-                  activeIcon: Icons.electric_bolt,
-                  label: 'EV',
-                  index: 4,
                 ),
                 _buildNavItem(
                   icon: Icons.bar_chart_rounded,
                   activeIcon: Icons.bar_chart_rounded,
                   label: 'Stock',
-                  index: 5,
+                  index: 4,
                 ),
                 _buildNavItem(
                   icon: Icons.water_drop_outlined,
                   activeIcon: Icons.water_drop,
                   label: 'Crude',
-                  index: 6,
+                  index: 5,
                 ),
               ],
             ),

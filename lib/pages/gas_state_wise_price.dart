@@ -117,7 +117,7 @@ class _GasStateWiseGasPriceState extends State<GasStateWisePrice> {
   Widget _buildGasDetailsList() {
     return ListView.separated(
       padding: const EdgeInsets.symmetric(
-          horizontal: 12, vertical: 16), // Balanced padding
+          horizontal: 6, vertical: 16),
       itemCount: _gasController.getGasDetails.length,
       separatorBuilder: (context, index) =>
           const SizedBox(height: 10), // Reduced separator height
@@ -131,25 +131,28 @@ class _GasStateWiseGasPriceState extends State<GasStateWisePrice> {
   Widget _buildGasDetailsCard(int index, bool isFirstItem) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius:
-            BorderRadius.circular(12), // Smaller radius for modern look
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         color: cardWhite,
+        border: Border.all(
+          color: AppColors.line,
+          width: 1.2,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 12, // Reduced blur for sharper shadow
+            color: AppColors.ink.withValues(alpha: 0.05),
+            blurRadius: 10,
             spreadRadius: 0,
-            offset: const Offset(0, 2), // Smaller offset
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16), // Reduced padding for compact card
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildCardHeader(index, isFirstItem),
-            const SizedBox(height: 16), // Reduced spacing
+            const SizedBox(height: 12),
             _buildPriceGrid(index),
           ],
         ),
@@ -318,111 +321,102 @@ class _GasStateWiseGasPriceState extends State<GasStateWisePrice> {
   }
 
   Widget _buildPriceGrid(int index) {
-    return Container(
-      padding: const EdgeInsets.all(12), // Reduced padding
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10), // Smaller radius
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            backgroundGray,
-            backgroundGray.withOpacity(0.7),
-          ],
+    final detail = _gasController.getGasDetails[index];
+    return Row(
+      children: [
+        _buildFuelTile(
+          label: "Regular",
+          price: detail.regular,
+          accentColor: successGreen,
+          icon: Icons.local_gas_station_rounded,
         ),
-        border: Border.all(
-          color: separatorGray.withOpacity(0.3),
-          width: 0.5,
+        const SizedBox(width: 8),
+        _buildFuelTile(
+          label: "Mid-Grade",
+          price: detail.midGrade,
+          accentColor: warningOrange,
+          icon: Icons.local_gas_station_rounded,
         ),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _buildEnhancedPrice(
-                  title: "Regular",
-                  price: _gasController.getGasDetails[index].regular,
-                  color: successGreen,
-                  icon: Icons.local_gas_station_outlined,
-                ),
-              ),
-              Container(
-                width: 1,
-                height: 36, // Smaller height for divider
-                color: separatorGray.withOpacity(0.5),
-                margin: const EdgeInsets.symmetric(
-                    horizontal: 12), // Reduced margin
-              ),
-              Expanded(
-                child: _buildEnhancedPrice(
-                  title: "MidGrade",
-                  price: _gasController.getGasDetails[index].midGrade,
-                  color: warningOrange,
-                  icon: Icons.local_gas_station,
-                ),
-              ),
-              Container(
-                width: 1,
-                height: 36, // Smaller height for divider
-                color: separatorGray.withOpacity(0.5),
-                margin: const EdgeInsets.symmetric(
-                    horizontal: 12), // Reduced margin
-              ),
-              Expanded(
-                child: _buildEnhancedPrice(
-                  title: "Premium",
-                  price: _gasController.getGasDetails[index].premium,
-                  color: errorRed,
-                  icon: Icons.local_gas_station_sharp,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+        const SizedBox(width: 8),
+        _buildFuelTile(
+          label: "Premium",
+          price: detail.premium,
+          accentColor: errorRed,
+          icon: Icons.local_gas_station_rounded,
+        ),
+      ],
     );
   }
 
-  Widget _buildEnhancedPrice({
-    required String title,
+  Widget _buildFuelTile({
+    required String label,
     required String price,
-    required Color color,
+    required Color accentColor,
     required IconData icon,
   }) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(6), // Smaller padding
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.12),
-            borderRadius: BorderRadius.circular(8), // Smaller radius
-          ),
-          child: Icon(
-            icon,
-            color: color,
-            size: 16, // Smaller icon
+    final displayPrice = price.startsWith('\$') ? price : '\$$price';
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        decoration: BoxDecoration(
+          color: accentColor.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: accentColor.withValues(alpha: 0.28),
+            width: 1.2,
           ),
         ),
-        const SizedBox(height: 6), // Tighter spacing
-        Text(
-          title,
-          style: AppTextStyles.eyebrow(
-            color: textSecondary,
-            fontSize: 12.0,
-            fontWeight: FontWeight.w500,
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 12,
+                  color: accentColor,
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    label.toUpperCase(),
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.eyebrow(
+                      color: AppColors.textMuted,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                displayPrice,
+                style: AppTextStyles.tabularPrice(
+                  color: AppColors.ink,
+                  fontSize: 18.0,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Container(
+              width: 22,
+              height: 2.5,
+              decoration: BoxDecoration(
+                color: accentColor,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 4),
-        Text(
-          price,
-          style: AppTextStyles.tabularPrice(
-            color: color,
-            fontSize: 15.0,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

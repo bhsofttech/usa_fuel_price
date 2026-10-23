@@ -99,7 +99,7 @@ class _MarketPageState extends State<MarketPage> with TickerProviderStateMixin {
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
               padding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+                  const EdgeInsets.symmetric(horizontal: 6.0, vertical: 16.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -229,35 +229,34 @@ class _MarketPageState extends State<MarketPage> with TickerProviderStateMixin {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         onTap: () {
           HapticFeedback.lightImpact();
           onTap();
         },
         child: Container(
-          height: 64,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.card),
+            borderRadius: BorderRadius.circular(AppRadius.cardLarge),
             color: AppColors.card,
-            border: Border.all(color: AppColors.line, width: 1.0),
+            border: Border.all(color: AppColors.line, width: 1.2),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.04),
-                blurRadius: 8,
+                color: AppColors.ink.withValues(alpha: 0.05),
+                blurRadius: 10,
                 spreadRadius: 0,
-                offset: const Offset(0, 2),
+                offset: const Offset(0, 3),
               ),
             ],
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                     gradient: LinearGradient(
                       colors: gradient,
                       begin: Alignment.topLeft,
@@ -265,40 +264,43 @@ class _MarketPageState extends State<MarketPage> with TickerProviderStateMixin {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: color.withOpacity(0.2),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
+                        color: color.withValues(alpha: 0.25),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
                       ),
                     ],
                   ),
                   child: Icon(
                     icon,
                     color: Colors.white,
-                    size: 20,
+                    size: 22,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Text(
                     title,
                     style: AppTextStyles.display(
                       color: AppColors.ink,
-                      fontSize: 15.0,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
                 Container(
-                  width: 24,
-                  height: 24,
+                  width: 28,
+                  height: 28,
                   decoration: BoxDecoration(
                     color: AppColors.cream,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.line, width: 1.0),
                   ),
-                  child: const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.brick,
-                    size: 18,
+                  child: const Center(
+                    child: Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      color: AppColors.ink,
+                      size: 12,
+                    ),
                   ),
                 ),
               ],

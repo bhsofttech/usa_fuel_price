@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:usa_gas_price/pages/home_setup_screen.dart';
+import 'package:usa_gas_price/pages/onboarding/onboarding_screen.dart';
 import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -15,15 +17,32 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> {
   FirebaseAnalytics analytics = FirebaseAnalytics.instance;
+  bool _hasCompletedOnboarding = false;
 
   @override
   void initState() {
     super.initState();
+    _checkOnboardingStatus();
 
     Future.delayed(const Duration(milliseconds: 2500), () {
+      if (!mounted) return;
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      Get.offAll(() => const HomeSetupScreen());
+      if (_hasCompletedOnboarding) {
+        Get.offAll(() => const HomeSetupScreen());
+      } else {
+        Get.offAll(() => const OnboardingScreen());
+      }
     });
+  }
+
+  Future<void> _checkOnboardingStatus() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _hasCompletedOnboarding =
+          prefs.getBool(kHasCompletedOnboardingKey) ?? false;
+    } catch (_) {
+      _hasCompletedOnboarding = false;
+    }
   }
 
   @override

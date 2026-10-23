@@ -126,7 +126,8 @@ class _ElectricityListScreenState extends State<ElectricityListScreen> {
                 : electricityPrices.isEmpty
                     ? const Center(child: Text("No electricity data found."))
                     : ListView.builder(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 16),
                         physics: const BouncingScrollPhysics(),
                         itemCount: electricityPrices.length,
                         itemBuilder: (context, index) {

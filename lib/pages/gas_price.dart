@@ -18,7 +18,6 @@ class GasPrice extends StatefulWidget {
 
 class _GasPriceState extends State<GasPrice> {
   final GasController _gasController = Get.find();
-  final GoogleAdsController _googleAdsController = Get.find();
 
   // Mockup Palette Tokens
   final Color primaryBlue = AppColors.brick;
@@ -29,6 +28,71 @@ class _GasPriceState extends State<GasPrice> {
   final Color textPrimary = AppColors.ink;
   final Color textSecondary = AppColors.textMuted;
   final Color separatorGray = AppColors.line;
+
+  static const Map<String, String> _stateNameToAbbrev = {
+    'ALABAMA': 'AL',
+    'ALASKA': 'AK',
+    'ARIZONA': 'AZ',
+    'ARKANSAS': 'AR',
+    'CALIFORNIA': 'CA',
+    'COLORADO': 'CO',
+    'CONNECTICUT': 'CT',
+    'DELAWARE': 'DE',
+    'FLORIDA': 'FL',
+    'GEORGIA': 'GA',
+    'HAWAII': 'HI',
+    'IDAHO': 'ID',
+    'ILLINOIS': 'IL',
+    'INDIANA': 'IN',
+    'IOWA': 'IA',
+    'KANSAS': 'KS',
+    'KENTUCKY': 'KY',
+    'LOUISIANA': 'LA',
+    'MAINE': 'ME',
+    'MARYLAND': 'MD',
+    'MASSACHUSETTS': 'MA',
+    'MICHIGAN': 'MI',
+    'MINNESOTA': 'MN',
+    'MISSISSIPPI': 'MS',
+    'MISSOURI': 'MO',
+    'MONTANA': 'MT',
+    'NEBRASKA': 'NE',
+    'NEVADA': 'NV',
+    'NEW HAMPSHIRE': 'NH',
+    'NEW JERSEY': 'NJ',
+    'NEW MEXICO': 'NM',
+    'NEW YORK': 'NY',
+    'NORTH CAROLINA': 'NC',
+    'NORTH DAKOTA': 'ND',
+    'OHIO': 'OH',
+    'OKLAHOMA': 'OK',
+    'OREGON': 'OR',
+    'PENNSYLVANIA': 'PA',
+    'RHODE ISLAND': 'RI',
+    'SOUTH CAROLINA': 'SC',
+    'SOUTH DAKOTA': 'SD',
+    'TENNESSEE': 'TN',
+    'TEXAS': 'TX',
+    'UTAH': 'UT',
+    'VERMONT': 'VT',
+    'VIRGINIA': 'VA',
+    'WASHINGTON': 'WA',
+    'WEST VIRGINIA': 'WV',
+    'WISCONSIN': 'WI',
+    'WYOMING': 'WY',
+    'DISTRICT OF COLUMBIA': 'DC',
+  };
+
+  String? _getStateAbbreviation(String cityName) {
+    final upper = cityName.trim().toUpperCase();
+    if (_stateNameToAbbrev.containsKey(upper)) {
+      return _stateNameToAbbrev[upper];
+    }
+    if (_stateNameToAbbrev.containsValue(upper)) {
+      return upper;
+    }
+    return null;
+  }
 
   @override
   void initState() {
@@ -97,9 +161,9 @@ class _GasPriceState extends State<GasPrice> {
         children: [
           SpinKitFadingCircle(
             color: primaryBlue,
-            size: 36.0, // Slightly smaller spinner for balance
+            size: 36.0,
           ),
-          const SizedBox(height: 16), // Reduced spacing for tighter layout
+          const SizedBox(height: 16),
           Text(
             "Loading Gas Prices...",
             style: AppTextStyles.body(
@@ -116,19 +180,35 @@ class _GasPriceState extends State<GasPrice> {
   Widget _buildGasPriceList() {
     return Column(
       children: [
-        const SizedBox(height: 12),
-        const DateTimeWidget(),
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const DateTimeWidget(),
+              Text(
+                "${_gasController.gasInfo.length} States Tracked",
+                style: AppTextStyles.eyebrow(
+                  color: AppColors.textMuted,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
         Expanded(
-            child: ListView.separated(
-          padding: const EdgeInsets.symmetric(
-              horizontal: 12, vertical: 12), // Balanced padding
-          itemCount: _gasController.gasInfo.length,
-          separatorBuilder: (context, index) =>
-              const SizedBox(height: 10), // Reduced separator height
-          itemBuilder: (context, index) {
-            return _buildGasPriceCard(index);
-          },
-        ))
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            itemCount: _gasController.gasInfo.length,
+            separatorBuilder: (context, index) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              return _buildGasPriceCard(index);
+            },
+          ),
+        ),
       ],
     );
   }
@@ -136,37 +216,38 @@ class _GasPriceState extends State<GasPrice> {
   Widget _buildGasPriceCard(int index) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.card),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         color: AppColors.card,
-        border: Border.all(color: AppColors.line, width: 1.0),
+        border: Border.all(
+          color: const Color(0xFFD4C8B5),
+          width: 1.2,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: AppColors.ink.withValues(alpha: 0.05),
             blurRadius: 10,
             spreadRadius: 0,
-            offset: const Offset(0, 2),
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.cardLarge),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.cardLarge),
           onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
             nextPage: GasStateWisePrice(
               gasinfo: _gasController.gasInfo[index],
             ),
           ),
           child: Padding(
-            padding:
-                const EdgeInsets.all(16), // Reduced padding for compact card
+            padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildCardHeader(index),
-                const SizedBox(
-                    height: 16), // Reduced spacing for tighter layout
+                const SizedBox(height: 12),
                 _buildPriceContainer(index),
               ],
             ),
@@ -177,50 +258,78 @@ class _GasPriceState extends State<GasPrice> {
   }
 
   Widget _buildCardHeader(int index) {
+    final city = _gasController.gasInfo[index].city;
+    final stateCode = _getStateAbbreviation(city);
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Text(
-                _gasController.gasInfo[index].city,
-                style: AppTextStyles.display(
-                  color: AppColors.ink,
-                  fontSize: 16.0,
-                  fontWeight: FontWeight.w600,
+              if (stateCode != null) ...[
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.ink,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    stateCode,
+                    style: AppTextStyles.eyebrow(
+                      color: Colors.white,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                "STATE GAS PRICES",
-                style: AppTextStyles.eyebrow(
-                  color: AppColors.textMuted,
-                  fontSize: 12.0,
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      city,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.display(
+                        color: AppColors.ink,
+                        fontSize: 18.0,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      "STATE GAS PRICES",
+                      style: AppTextStyles.eyebrow(
+                        color: AppColors.textMuted,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
+        const SizedBox(width: 8),
         Container(
-          padding:
-              const EdgeInsets.all(6), // Smaller padding for icon container
+          width: 32,
+          height: 32,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                primaryBlue.withOpacity(0.1),
-                lightBlue.withOpacity(0.08),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(10), // Smaller radius
+            color: AppColors.cream,
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFFD4C8B5), width: 1.0),
           ),
-          child: Icon(
-            Icons.chevron_right_rounded,
-            color: primaryBlue,
-            size: 20, // Slightly smaller icon
+          child: const Icon(
+            Icons.arrow_forward_ios_rounded,
+            color: AppColors.brick,
+            size: 13,
           ),
         ),
       ],
@@ -228,131 +337,102 @@ class _GasPriceState extends State<GasPrice> {
   }
 
   Widget _buildPriceContainer(int index) {
-    return Container(
-      padding: const EdgeInsets.all(12), // Reduced padding for compact layout
-      decoration: BoxDecoration(
-        borderRadius:
-            BorderRadius.circular(10), // Smaller radius for modern look
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            backgroundGray,
-            backgroundGray.withOpacity(0.8),
-          ],
+    final info = _gasController.gasInfo[index];
+    return Row(
+      children: [
+        _buildFuelTile(
+          label: "Regular",
+          price: info.regular,
+          accentColor: AppColors.sage,
+          icon: Icons.local_gas_station_rounded,
         ),
-        border: Border.all(
-          color: separatorGray.withOpacity(0.3),
-          width: 0.5,
+        const SizedBox(width: 8),
+        _buildFuelTile(
+          label: "Mid-Grade",
+          price: info.midGrade,
+          accentColor: AppColors.gold,
+          icon: Icons.local_gas_station_rounded,
         ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _buildEnhancedPrice(
-            title: "Regular",
-            price: _gasController.gasInfo[index].regular,
-            color: AppColors.sage,
-            icon: Icons.local_gas_station_outlined,
-          ),
-          Container(
-            width: 1,
-            height: 36,
-            color: separatorGray.withOpacity(0.5),
-          ),
-          _buildEnhancedPrice(
-            title: "MidGrade",
-            price: _gasController.gasInfo[index].midGrade,
-            color: AppColors.gold,
-            icon: Icons.local_gas_station,
-          ),
-          Container(
-            width: 1,
-            height: 36,
-            color: separatorGray.withOpacity(0.5),
-          ),
-          _buildEnhancedPrice(
-            title: "Premium",
-            price: _gasController.gasInfo[index].premium,
-            color: AppColors.brick,
-            icon: Icons.local_gas_station_sharp,
-          ),
-        ],
-      ),
+        const SizedBox(width: 8),
+        _buildFuelTile(
+          label: "Premium",
+          price: info.premium,
+          accentColor: AppColors.brick,
+          icon: Icons.local_gas_station_rounded,
+        ),
+      ],
     );
   }
 
-  Widget _buildEnhancedPrice({
-    required String title,
+  Widget _buildFuelTile({
+    required String label,
     required String price,
-    required Color color,
+    required Color accentColor,
     required IconData icon,
   }) {
+    final displayPrice = price.startsWith('\$') ? price : '\$$price';
     return Expanded(
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6), // Smaller padding for icon
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8), // Smaller radius
-            ),
-            child: Icon(
-              icon,
-              color: color,
-              size: 16, // Smaller icon for balance
-            ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        decoration: BoxDecoration(
+          color: accentColor.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: accentColor.withValues(alpha: 0.28),
+            width: 1.2,
           ),
-          const SizedBox(height: 6), // Tighter spacing
-          Text(
-            title,
-            style: AppTextStyles.eyebrow(
-              color: textSecondary,
-              fontSize: 12.0,
-              fontWeight: FontWeight.w500,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 12,
+                  color: accentColor,
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    label.toUpperCase(),
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.eyebrow(
+                      color: AppColors.textMuted,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            price,
-            style: AppTextStyles.tabularPrice(
-              color: color,
-              fontSize: 15.0,
-              fontWeight: FontWeight.w600,
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                displayPrice,
+                style: AppTextStyles.tabularPrice(
+                  color: AppColors.ink,
+                  fontSize: 18.0,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 6),
+            Container(
+              width: 22,
+              height: 2.5,
+              decoration: BoxDecoration(
+                color: accentColor,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
-}
-
-// Legacy buildPrice function preserved for compatibility
-Widget buildPrice({
-  required String title,
-  required String price,
-  required Color color,
-}) {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.center,
-    children: [
-      Text(
-        title,
-        style: AppTextStyles.eyebrow(
-          color: AppColors.textMuted,
-          fontSize: 12.0,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        price,
-        style: AppTextStyles.tabularPrice(
-          color: color,
-          fontSize: 14.0,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    ],
-  );
 }

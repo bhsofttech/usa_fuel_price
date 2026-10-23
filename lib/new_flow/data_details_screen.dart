@@ -65,7 +65,8 @@ class _DataDetailsScreenState extends State<DataDetailsScreen> {
             return _updateController.showDataLoading.value
                 ? Center(child: CircularProgressIndicator(color: primaryBlue))
                 : Padding(
-                    padding: const EdgeInsets.all(12.0),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6.0, vertical: 12.0),
                     child: Container(
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(

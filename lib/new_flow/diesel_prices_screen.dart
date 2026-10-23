@@ -211,7 +211,7 @@ class _DieselPriceScreenState extends State<DieselPriceScreen>
                       child: SingleChildScrollView(
                         physics: const BouncingScrollPhysics(),
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 16.0, vertical: 16.0),
+                            horizontal: 6.0, vertical: 16.0),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [

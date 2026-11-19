@@ -11,7 +11,9 @@ class FavoritesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TimeController controller = Get.find();
+    final TimeController controller = Get.isRegistered<TimeController>()
+        ? Get.find<TimeController>()
+        : Get.put(TimeController());
     WidgetsBinding.instance
         .addPostFrameCallback((_) => controller.loadFavorites());
 
@@ -42,7 +44,7 @@ class FavoritesPage extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(Icons.favorite_outline_rounded,
-                          size: 56, color: AppColors.textMuted.withOpacity(0.5)),
+                          size: 56, color: AppColors.textMuted.withValues(alpha: 0.5)),
                       const SizedBox(height: 12),
                       Text("No Favorites Yet",
                           style: AppTextStyles.display(

@@ -128,45 +128,35 @@ class _MarketPageState extends State<MarketPage> with TickerProviderStateMixin {
         'icon': Icons.show_chart_rounded,
         'color': const Color(0xFF34C759),
         'gradient': [const Color(0xFF5AC8FA), const Color(0xFF34C759)],
-        'onTap': () => Get.find<GoogleAdsController>().navigateWithAd(
-              nextPage: const StockCategoriesScreen(),
-            ),
+        'onTap': () => Get.to(() => const StockCategoriesScreen())
       },
       {
         'title': 'Crypto',
         'icon': Icons.currency_bitcoin_rounded,
         'color': const Color(0xFFFF9500),
         'gradient': [const Color(0xFFFFB340), const Color(0xFFFF9500)],
-        'onTap': () => Get.find<GoogleAdsController>().navigateWithAd(
-              nextPage: const CryptoCategoriesScreen(),
-            ),
+        'onTap': () => Get.to(() => const CryptoCategoriesScreen())
       },
       {
         'title': 'Indices',
         'icon': Icons.trending_up_rounded,
         'color': const Color(0xFF007AFF),
         'gradient': [const Color(0xFF4A90E2), const Color(0xFF007AFF)],
-        'onTap': () => Get.find<GoogleAdsController>().navigateWithAd(
-              nextPage: const IndicesScreen(),
-            ),
+        'onTap': () => Get.to(() => const IndicesScreen())
       },
       {
         'title': 'ETF',
         'icon': Icons.account_balance_wallet_rounded,
         'color': const Color(0xFFAF52DE),
         'gradient': [const Color(0xFFBF5AF2), const Color(0xFFAF52DE)],
-        'onTap': () => Get.find<GoogleAdsController>().navigateWithAd(
-              nextPage: const EtfScreen(),
-            ),
+        'onTap': () => Get.to(() => const EtfScreen())
       },
       {
         'title': 'Futures',
         'icon': Icons.star_rounded,
         'color': const Color(0xFFFF3B30),
         'gradient': [const Color(0xFFFF6B6B), const Color(0xFFFF3B30)],
-        'onTap': () => Get.find<GoogleAdsController>().navigateWithAd(
-              nextPage: const FuturesScreen(),
-            ),
+        'onTap': () => Get.to(() => const FuturesScreen())
       },
       {
         'title': 'Bonds',

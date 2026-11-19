@@ -92,7 +92,7 @@ class _USATimeScreenState extends State<USATimeScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.access_time_filled_rounded,
-                        size: 56, color: AppColors.textMuted.withOpacity(0.5)),
+                        size: 56, color: AppColors.textMuted.withValues(alpha: 0.5)),
                     const SizedBox(height: 12),
                     Text("No Time Data Available",
                         style: AppTextStyles.display(
@@ -124,7 +124,8 @@ class _USATimeScreenState extends State<USATimeScreen> {
               itemCount: ctrl.usaTimeInfo.length,
               itemBuilder: (context, index) {
                 final item = ctrl.usaTimeInfo[index];
-                final isFav = ctrl.favorites.any((e) => e.city == item.city);
+                final isFav = ctrl.favorites.any((e) =>
+                    e.city.trim().toLowerCase() == item.city.trim().toLowerCase());
 
                 return TimeCard(
                   item: item,

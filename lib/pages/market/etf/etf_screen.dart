@@ -153,6 +153,7 @@ class _EtfScreenState extends State<EtfScreen> with TickerProviderStateMixin {
             position: _slideAnimation,
             child: Obx(() {
               return SnapHelperWidget(
+                useConnectionStateForLoader: true,
                 future: stockController.etfFuture.value,
                 initialData: cachedbETFFuture,
                 loadingWidget: Container(

@@ -1,6 +1,5 @@
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:usa_gas_price/controller/update_controller.dart';
 import 'package:usa_gas_price/theme/design_tokens.dart';
@@ -28,6 +27,9 @@ class _DataDetailsScreenState extends State<DataDetailsScreen> {
   @override
   void initState() {
     super.initState();
+    // Immediately set loading to true and clear old data before fetching
+    _updateController.showDataLoading.value = true;
+    _updateController.getdata.clear();
     callApi();
     analytics.logScreenView(screenName: widget.title);
   }
@@ -62,79 +64,93 @@ class _DataDetailsScreenState extends State<DataDetailsScreen> {
       body: SafeArea(
         child: Obx(
           () {
-            return _updateController.showDataLoading.value
-                ? Center(child: CircularProgressIndicator(color: primaryBlue))
-                : Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 6.0, vertical: 12.0),
-                    child: Container(
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
-                        color: cardWhite,
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.04),
-                            blurRadius: 15,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Sticky First Column (Fixed)
-                            Column(
-                              children: [
-                                for (int i = 0;
-                                    i < _updateController.getdata.length;
-                                    i++)
-                                  _buildDataContainer(
-                                    i: i,
-                                    title: _updateController.getdata[i].one,
-                                    isFirstColumn: true,
-                                    isHeader: i == 0,
-                                  ),
-                              ],
-                            ),
-                            // Scrollable Remaining Columns
-                            Expanded(
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                physics: const BouncingScrollPhysics(),
-                                child: Row(
-                                  children: [
-                                    _buildColumn([
-                                      for (var d in _updateController.getdata)
-                                        d.two
-                                    ]),
-                                    _buildColumn([
-                                      for (var d in _updateController.getdata)
-                                        d.three
-                                    ]),
-                                    _buildColumn([
-                                      for (var d in _updateController.getdata)
-                                        d.four
-                                    ]),
-                                    _buildColumn([
-                                      for (var d in _updateController.getdata)
-                                        d.five
-                                    ]),
-                                    _buildColumn([
-                                      for (var d in _updateController.getdata)
-                                        d.six
-                                    ]),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+            // Show loading if showDataLoading is true OR if getdata is still empty
+            if (_updateController.showDataLoading.value ||
+                _updateController.getdata.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(color: primaryBlue),
+                    const SizedBox(height: 12),
+                    Text(
+                      "Loading data...",
+                      style: AppTextStyles.body(
+                        color: textSecondary,
+                        fontSize: 13,
                       ),
                     ),
-                  );
+                  ],
+                ),
+              );
+            }
+
+            return Padding(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 6.0, vertical: 12.0),
+              child: Container(
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: cardWhite,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.04),
+                      blurRadius: 15,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Sticky First Column (Fixed)
+                      Column(
+                        children: [
+                          for (int i = 0;
+                              i < _updateController.getdata.length;
+                              i++)
+                            _buildDataContainer(
+                              i: i,
+                              title: _updateController.getdata[i].one,
+                              isFirstColumn: true,
+                              isHeader: i == 0,
+                            ),
+                        ],
+                      ),
+                      // Scrollable Remaining Columns
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          child: Row(
+                            children: [
+                              _buildColumn([
+                                for (var d in _updateController.getdata) d.two
+                              ]),
+                              _buildColumn([
+                                for (var d in _updateController.getdata) d.three
+                              ]),
+                              _buildColumn([
+                                for (var d in _updateController.getdata) d.four
+                              ]),
+                              _buildColumn([
+                                for (var d in _updateController.getdata) d.five
+                              ]),
+                              _buildColumn([
+                                for (var d in _updateController.getdata) d.six
+                              ]),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
           },
         ),
       ),
@@ -148,6 +164,7 @@ class _DataDetailsScreenState extends State<DataDetailsScreen> {
           _buildDataContainer(
             i: i,
             title: data[i],
+            isFirstColumn: false,
             isHeader: i == 0,
           ),
       ],
@@ -157,48 +174,40 @@ class _DataDetailsScreenState extends State<DataDetailsScreen> {
   Widget _buildDataContainer({
     required int i,
     required String title,
-    bool isFirstColumn = false,
-    bool isHeader = false,
+    required bool isFirstColumn,
+    required bool isHeader,
   }) {
-    final bool isEven = i % 2 == 0;
-
     return Container(
-      height: 52, // Guaranteed uniform height for alignment
-      width: isFirstColumn ? 140 : 110, // Consistent column widths
+      width: isFirstColumn ? 140 : 100,
+      height: 44,
       alignment: Alignment.centerLeft,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: isHeader
-            ? AppColors.brick.withOpacity(0.08)
-            : isEven
-                ? Colors.transparent
-                : AppColors.cream.withOpacity(0.5),
-        border: const Border(
+            ? AppColors.ink.withOpacity(0.05)
+            : i % 2 == 0
+                ? cardWhite
+                : backgroundGray.withOpacity(0.5),
+        border: Border(
           bottom: BorderSide(
-            color: AppColors.line,
+            color: Colors.grey.withOpacity(0.15),
             width: 0.5,
           ),
           right: BorderSide(
-            color: AppColors.line,
+            color: Colors.grey.withOpacity(0.15),
             width: 0.5,
           ),
         ),
       ),
       child: Text(
         title,
-        maxLines: 2,
+        style: TextStyle(
+          fontSize: isHeader ? 13 : 12,
+          fontWeight: isHeader ? FontWeight.w700 : FontWeight.w500,
+          color: isHeader ? textPrimary : textSecondary,
+          fontFamily: "SF Pro Text",
+        ),
         overflow: TextOverflow.ellipsis,
-        style: isHeader
-            ? AppTextStyles.eyebrow(
-                color: AppColors.brick,
-                fontSize: 12.0,
-                fontWeight: FontWeight.bold,
-              )
-            : AppTextStyles.tabularPrice(
-                fontSize: 12.5,
-                fontWeight: isFirstColumn ? FontWeight.w600 : FontWeight.w400,
-                color: AppColors.ink,
-              ),
       ),
     );
   }

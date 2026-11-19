@@ -156,6 +156,7 @@ class _ForexScreenState extends State<ForexScreen>
             child: Container(
               child: Obx(() {
                 return SnapHelperWidget(
+                useConnectionStateForLoader: true,
                   future: stockController.forexFuture.value,
                   initialData: cachedbForexFuture,
                   loadingWidget: Container(

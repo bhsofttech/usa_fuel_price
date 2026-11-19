@@ -205,14 +205,11 @@ class _CryptoCategoriesScreenState extends State<CryptoCategoriesScreen>
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: _buildEnhancedCategoryCard(
-                    category.title,
-                    category.icon,
-                    category.color,
-                    [category.color.withOpacity(0.7), category.color],
-                    () => Get.find<GoogleAdsController>().navigateWithAd(
-                      nextPage: StockListScreen(url: category.route),
-                    ),
-                  ),
+                      category.title,
+                      category.icon,
+                      category.color,
+                      [category.color.withOpacity(0.7), category.color],
+                      () => Get.to(() => StockListScreen(url: category.route))),
                 ),
               ),
             );

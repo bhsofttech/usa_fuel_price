@@ -18,9 +18,9 @@ class GoogleAdsController extends GetxController {
   final AdRequest _request = const AdRequest();
 
   @override
-  void onInit() {
-    super.onInit();
-    loadInterstitialAd();
+  void onClose() {
+    _interstitialAd?.dispose();
+    super.onClose();
   }
 
   /// 🎯 Ad Unit ID
@@ -69,45 +69,24 @@ class GoogleAdsController extends GetxController {
     );
   }
 
-  /// Helper to wait briefly if an ad is actively loading
-  Future<bool> _waitForAd({Duration timeout = const Duration(milliseconds: 1500)}) async {
-    final startTime = DateTime.now();
-    while (_isLoading && _interstitialAd == null) {
-      if (DateTime.now().difference(startTime) >= timeout) {
-        return false;
-      }
-      await Future.delayed(const Duration(milliseconds: 100));
-    }
-    return _interstitialAd != null;
-  }
-
   /// 🧠 CENTRALIZED NAVIGATION
-  Future<void> navigateWithAd({Widget? nextPage, VoidCallback? onAction}) async {
+  navigateWithAd({Widget? nextPage, VoidCallback? onAction}) {
     _navigationCount++;
 
-    // Keep ad loaded in background
-    if (_interstitialAd == null && !_isLoading) {
+    /// Load Ads
+    if (_navigationCount == 2 && _interstitialAd == null) {
       loadInterstitialAd();
     }
 
-    if (_navigationCount >= navigationFrequency) {
+    if (_navigationCount >= navigationFrequency && _interstitialAd != null) {
       _navigationCount = 0;
-
-      // If ad is currently loading, wait briefly so the 3rd tap displays the ad
-      if (_interstitialAd == null && _isLoading) {
-        await _waitForAd();
-      }
-
-      if (_interstitialAd != null) {
-        _showInterstitial(nextPage: nextPage, onAction: onAction);
-        return;
-      }
-    }
-
-    if (nextPage != null) {
-      Get.to(nextPage);
+      _showInterstitial(nextPage: nextPage, onAction: onAction);
     } else {
-      onAction?.call();
+      if (nextPage != null) {
+        Get.to(nextPage);
+      } else {
+        onAction?.call();
+      }
     }
   }
 
@@ -128,7 +107,6 @@ class GoogleAdsController extends GetxController {
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (ad) {
         ad.dispose();
-        loadInterstitialAd();
         if (nextPage != null) {
           Get.to(nextPage);
         } else {
@@ -137,7 +115,6 @@ class GoogleAdsController extends GetxController {
       },
       onAdFailedToShowFullScreenContent: (ad, error) {
         ad.dispose();
-        loadInterstitialAd();
         if (nextPage != null) {
           Get.to(nextPage);
         } else {

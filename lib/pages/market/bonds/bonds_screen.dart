@@ -31,6 +31,8 @@ class _BondsScreenState extends State<BondsScreen>
   @override
   void initState() {
     super.initState();
+    stockController.fechBondsLoading.value = true;
+    stockController.bonds = [];
     stockController.fetchBonds(widget.url);
 
     // Sync vertical

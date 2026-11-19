@@ -28,6 +28,9 @@ class _NationalGasPriceState extends State<NationalGasPrice> {
   }
 
   Widget _buildPriceList() {
+    final hasAvg = _gasController.gasInfoAvg.isNotEmpty;
+    final nationalAvg = hasAvg ? _gasController.gasInfoAvg[0] : null;
+
     return Column(
       children: [
         // National Average Hero Card (Matching Brick Red Card in Mockup)
@@ -72,7 +75,7 @@ class _NationalGasPriceState extends State<NationalGasPrice> {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  _gasController.gasInfoAvg[0].regular,
+                  nationalAvg?.regular ?? "--",
                   style: AppTextStyles.displayTabular(
                     color: Colors.white,
                     fontSize: 38.0,
@@ -97,28 +100,28 @@ class _NationalGasPriceState extends State<NationalGasPrice> {
                   children: [
                     buildPrice(
                       title: "Regular",
-                      price: _gasController.gasInfoAvg[0].regular,
+                      price: nationalAvg?.regular ?? "--",
                       color: Colors.white,
                       dotColor: AppColors.sage,
                       titleColor: AppColors.textOnInkSecondary,
                     ),
                     buildPrice(
                       title: "MidGrade",
-                      price: _gasController.gasInfoAvg[0].midGrade,
+                      price: nationalAvg?.midGrade ?? "--",
                       color: Colors.white,
                       dotColor: AppColors.gold,
                       titleColor: AppColors.textOnInkSecondary,
                     ),
                     buildPrice(
                       title: "Premium",
-                      price: _gasController.gasInfoAvg[0].premium,
+                      price: nationalAvg?.premium ?? "--",
                       color: Colors.white,
                       dotColor: AppColors.goldTint,
                       titleColor: AppColors.textOnInkSecondary,
                     ),
                     buildPrice(
                       title: "Diesel",
-                      price: _gasController.gasInfoAvg[0].diesel,
+                      price: nationalAvg?.diesel ?? "--",
                       color: Colors.white,
                       dotColor: AppColors.brick,
                       titleColor: AppColors.textOnInkSecondary,

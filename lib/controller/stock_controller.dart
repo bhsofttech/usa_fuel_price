@@ -7,7 +7,7 @@ import 'package:usa_gas_price/model/stock_data.dart';
 class StockController extends GetxController {
   List<StockData> stocks = [];
   List<StockData> get getStocks => stocks;
-  RxBool fechStockLoading = false.obs;
+  RxBool fechStockLoading = true.obs;
   Future<void> fetchStocks(String url) async {
     try {
       fechStockLoading.value = true;
@@ -84,8 +84,8 @@ class StockController extends GetxController {
 
 //============================================================================//
   List<StockData> indices = [];
-  Rx<Future<List<StockData>>> indicesFuture =
-      Future<List<StockData>>(() => []).obs;
+  Rxn<Future<List<StockData>>> indicesFuture =
+      Rxn<Future<List<StockData>>>();
 
   Future<List<StockData>> fetchIndices(String url) async {
     try {
@@ -168,8 +168,8 @@ class StockController extends GetxController {
 
 //============================================================================//
   List<StockData> futures = [];
-  Rx<Future<List<StockData>>> futuresFuture =
-      Future<List<StockData>>(() => []).obs;
+  Rxn<Future<List<StockData>>> futuresFuture =
+      Rxn<Future<List<StockData>>>();
 
   Future<List<StockData>> fetchFutures(String url) async {
     try {
@@ -253,7 +253,7 @@ class StockController extends GetxController {
 //============================================================================//
   List<StockData> bonds = [];
   List<StockData> get getBonds => bonds;
-  RxBool fechBondsLoading = false.obs;
+  RxBool fechBondsLoading = true.obs;
   Future<void> fetchBonds(String url) async {
     try {
       fechBondsLoading.value = true;
@@ -323,7 +323,7 @@ class StockController extends GetxController {
 //============================================================================//
 
   List<StockData> etf = [];
-  Rx<Future<List<StockData>>> etfFuture = Future<List<StockData>>(() => []).obs;
+  Rxn<Future<List<StockData>>> etfFuture = Rxn<Future<List<StockData>>>();
   Future<List<StockData>> fetchETF(String url) async {
     try {
       etf = [];
@@ -405,8 +405,8 @@ class StockController extends GetxController {
 
   //============================================================================//
   List<StockData> forex = [];
-  Rx<Future<List<StockData>>> forexFuture =
-      Future<List<StockData>>(() => []).obs;
+  Rxn<Future<List<StockData>>> forexFuture =
+      Rxn<Future<List<StockData>>>();
   Future<List<StockData>> fetchForex(String url) async {
     try {
       forex = [];
@@ -489,8 +489,8 @@ class StockController extends GetxController {
   //============================================================================//
 
   List<StockData> economy = [];
-  Rx<Future<List<StockData>>> economyFuture =
-      Future<List<StockData>>(() => []).obs;
+  Rxn<Future<List<StockData>>> economyFuture =
+      Rxn<Future<List<StockData>>>();
   Future<List<StockData>> fetchEconomy(String url) async {
     try {
       economy = [];

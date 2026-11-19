@@ -154,6 +154,7 @@ class _IndicesScreenState extends State<IndicesScreen>
             position: _slideAnimation,
             child: Obx(() {
               return SnapHelperWidget(
+                useConnectionStateForLoader: true,
                 future: stockController.indicesFuture.value,
                 initialData: cachedbIndicesFuture,
                 loadingWidget: Container(

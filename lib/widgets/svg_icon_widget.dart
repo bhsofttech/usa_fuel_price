@@ -17,32 +17,50 @@ class CircleSvgAvatar extends StatelessWidget {
     this.fit = BoxFit.contain,
   });
 
+  Widget _buildFallback() {
+    final initial = stock.trim().isNotEmpty ? stock.trim()[0].toUpperCase() : '?';
+    return Container(
+      height: size,
+      width: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Colors.grey.withValues(alpha: 0.2),
+      ),
+      child: Center(
+        child: Text(
+          initial,
+          style: TextStyle(
+            fontSize: size * 0.45,
+            fontWeight: FontWeight.w600,
+            color: Colors.black87,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Outer container to draw optional border
+    if (url.trim().isEmpty) {
+      return CircleAvatar(
+        backgroundColor: Colors.transparent,
+        radius: size / 2,
+        child: _buildFallback(),
+      );
+    }
+
     return CircleAvatar(
       backgroundColor: Colors.transparent,
-      // CircleAvatar already clips to a circle; we add a bit of padding
+      radius: size / 2,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(size / 2),
         child: SvgPicture.network(
           url,
-          width: size, // safe bounds; actual circle is smaller due to padding
+          width: size,
           height: size,
           fit: fit,
-          placeholderBuilder: (context) => Container(
-            height: 32,
-            width: 32,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.grey.withOpacity(0.2),
-            ),
-            child: Center(
-              child: Text(stock[0]),
-            ),
-          ),
-          // If the SVG fails to load, show a fallback icon
-          colorFilter: null, // set if you want to tint monochrome SVGs
+          placeholderBuilder: (context) => _buildFallback(),
+          errorBuilder: (context, error, stackTrace) => _buildFallback(),
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'dart:async';
 // ignore_for_file: unused_field
 
 import 'package:usa_gas_price/controller/gas_controller.dart';
@@ -6,7 +7,8 @@ import 'package:usa_gas_price/controller/stock_controller.dart';
 import 'package:usa_gas_price/controller/update_controller.dart';
 import 'package:usa_gas_price/new_flow/crude_price_screen.dart';
 import 'package:usa_gas_price/new_flow/fuel_price_screen.dart';
-import 'package:usa_gas_price/pages/diesel_ev_tab_screen.dart';
+import 'package:usa_gas_price/pages/desial_price.dart';
+import 'package:usa_gas_price/pages/ev_price.dart';
 import 'package:usa_gas_price/pages/gas_price.dart';
 import 'package:usa_gas_price/pages/map_screen.dart';
 import 'package:usa_gas_price/pages/market/market_page.dart';
@@ -14,6 +16,8 @@ import 'package:usa_gas_price/pages/market/market_page.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:usa_gas_price/controller/reward_ads_controller.dart';
 import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class HomeSetupScreen extends StatefulWidget {
@@ -29,18 +33,111 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
   final GoogleAdsController googleAdsController =
       Get.put(GoogleAdsController());
   final UpdateController updateController = Get.put(UpdateController());
+  final RewardAdsController _rewardAdsController =
+      Get.put(RewardAdsController());
 
   final Color primaryBlue = AppColors.brick;
   final Color darkBlue = AppColors.brickDark;
 
   int _selectedIndex = 0;
 
+  // Unlock status for tabs: Gas (index 2) and Stock (index 4)
+  bool _isGasUnlocked = false;
+  bool _isStockUnlocked = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _loadUnlockStatus();
+    });
   }
 
-  void _handleTabTap(int index) async {
+  Future<void> _loadUnlockStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    final now = DateTime.now().millisecondsSinceEpoch;
+
+    // Check Gas (index 2)
+    final gasUnlockTime = prefs.getInt('gas_unlock_time') ?? 0;
+    final gasUnlocked = now < gasUnlockTime;
+
+    // Check Stock (index 4)
+    final stockUnlockTime = prefs.getInt('stock_unlock_time') ?? 0;
+    final stockUnlocked = now < stockUnlockTime;
+
+    if (mounted) {
+      setState(() {
+        _isGasUnlocked = gasUnlocked;
+        _isStockUnlocked = stockUnlocked;
+      });
+    }
+
+    if (gasUnlocked) {
+      _scheduleAutoLock(2, Duration(milliseconds: gasUnlockTime - now));
+    }
+    if (stockUnlocked) {
+      _scheduleAutoLock(4, Duration(milliseconds: stockUnlockTime - now));
+    }
+  }
+
+  Future<void> _unlockTab(int tabIndex) async {
+    final prefs = await SharedPreferences.getInstance();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final unlockUntil = now + (24 * 60 * 60 * 1000); // 24 hours in milliseconds
+
+    if (tabIndex == 2) {
+      await prefs.setInt('gas_unlock_time', unlockUntil);
+      if (mounted) {
+        setState(() {
+          _isGasUnlocked = true;
+        });
+      }
+      _scheduleAutoLock(2, const Duration(hours: 24));
+    } else if (tabIndex == 4) {
+      await prefs.setInt('stock_unlock_time', unlockUntil);
+      if (mounted) {
+        setState(() {
+          _isStockUnlocked = true;
+        });
+      }
+      _scheduleAutoLock(4, const Duration(hours: 24));
+    }
+  }
+
+  Timer? _gasLockTimer;
+  Timer? _stockLockTimer;
+
+  void _scheduleAutoLock(int tabIndex, Duration duration) {
+    if (duration.isNegative) duration = Duration.zero;
+    if (tabIndex == 2) {
+      _gasLockTimer?.cancel();
+      _gasLockTimer = Timer(duration, () {
+        if (mounted) {
+          setState(() {
+            _isGasUnlocked = false;
+          });
+        }
+      });
+    } else if (tabIndex == 4) {
+      _stockLockTimer?.cancel();
+      _stockLockTimer = Timer(duration, () {
+        if (mounted) {
+          setState(() {
+            _isStockUnlocked = false;
+          });
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _gasLockTimer?.cancel();
+    _stockLockTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> handleTabTap(int index) async {
     // Check internet connection first
     final hasInternet = await _checkInternetConnection();
 
@@ -49,18 +146,220 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
       return;
     }
 
+    // Check if Gas (2) or Stock (4) are locked
+    if ((index == 2 && !_isGasUnlocked) || (index == 4 && !_isStockUnlocked)) {
+      _showUnlockDialog(index);
+      return;
+    }
+
     if (mounted) {
-      Get.find<GoogleAdsController>().navigateWithAd(onAction: () {
-        setState(() {
-          _selectedIndex = index;
-        });
+      setState(() {
+        _selectedIndex = index;
       });
     }
   }
 
+  void _showUnlockDialog(int tabIndex) {
+    final tabName = tabIndex == 2 ? 'Gas' : 'Stock';
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: AppColors.brick.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.lock_rounded, color: AppColors.brick, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Unlock $tabName',
+                style: AppTextStyles.display(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ink,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          'Watch a short video ad to unlock $tabName.',
+          style: AppTextStyles.body(
+            fontSize: 14,
+            color: AppColors.textMuted,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              'Cancel',
+              style: const TextStyle(
+                fontFamily: 'SF Pro Text',
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.brick,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            ),
+            onPressed: () {
+              Navigator.pop(context);
+              _showLoadingAndAd(tabIndex);
+            },
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.play_circle_fill_rounded, size: 18, color: Colors.white),
+                const SizedBox(width: 6),
+                Text(
+                  'Watch',
+                  style: const TextStyle(
+                    fontFamily: 'SF Pro Text',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showLoadingAndAd(int tabIndex) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          backgroundColor: AppColors.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.brick),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Loading ad...',
+                style: AppTextStyles.body(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    _rewardAdsController.loadAndShowRewardedAd(
+      onAdLoaded: () {
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        }
+      },
+      onRewardEarned: () async {
+        await _unlockTab(tabIndex);
+        if (mounted) {
+          setState(() {
+            _selectedIndex = tabIndex;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                '${tabIndex == 2 ? 'Gas' : 'Stock'} unlocked!',
+                style: const TextStyle(color: Colors.white),
+              ),
+              backgroundColor: AppColors.brick,
+              duration: const Duration(seconds: 3),
+              behavior: SnackBarBehavior.floating,
+              margin: const EdgeInsets.all(16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          );
+        }
+      },
+      onAdSkipped: () {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text(
+                'Watch the video ad to unlock this feature.',
+                style: TextStyle(color: Colors.white),
+              ),
+              backgroundColor: Colors.orange.shade800,
+              duration: const Duration(seconds: 3),
+              behavior: SnackBarBehavior.floating,
+              margin: const EdgeInsets.all(16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          );
+        }
+      },
+      onAdFailedToLoad: () {
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context);
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text(
+                'Failed to load video ad. Please try again later.',
+                style: TextStyle(color: Colors.white),
+              ),
+              backgroundColor: Colors.red.withValues(alpha: 0.9),
+              duration: const Duration(seconds: 3),
+              behavior: SnackBarBehavior.floating,
+              margin: const EdgeInsets.all(16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          );
+        }
+      },
+    );
+  }
+
   Future<bool> _checkInternetConnection() async {
-    final connectivityResult = await Connectivity().checkConnectivity();
-    return !connectivityResult.contains(ConnectivityResult.none);
+    try {
+      final connectivityResult = await Connectivity().checkConnectivity().timeout(const Duration(seconds: 2));
+      return !connectivityResult.contains(ConnectivityResult.none);
+    } catch (_) {
+      return true;
+    }
   }
 
   void _showNoInternetToast() {
@@ -77,7 +376,7 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
                     style: TextStyle(color: Colors.white))),
           ],
         ),
-        backgroundColor: Colors.red.withOpacity(0.9),
+        backgroundColor: Colors.red.withValues(alpha: 0.9),
         duration: const Duration(seconds: 3),
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.all(16),
@@ -100,15 +399,17 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
             _selectedIndex == 0
                 ? const Expanded(child: GasMapHitTestApp())
                 : _selectedIndex == 1
-                    ? const Expanded(child: GasPrice())
+                    ? const Expanded(child: CrudeOilPricesScreen())
                     : _selectedIndex == 2
-                        ? const Expanded(child: FuelPriceScreen())
+                        ? const Expanded(child: GasPrice())
                         : _selectedIndex == 3
-                            ? const Expanded(child: DieselEvTabScreen())
+                            ? const Expanded(child: EvPrice())
                             : _selectedIndex == 4
                                 ? const Expanded(child: MarketPage())
-                                : const Expanded(
-                                    child: CrudeOilPricesScreen())
+                                : _selectedIndex == 5
+                                    ? const Expanded(child: DesialPrice())
+                                    : const Expanded(
+                                        child: FuelPriceScreen())
           ]),
         ),
       ),
@@ -143,7 +444,7 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
               unselectedLabelStyle: AppTextStyles.navLabel(isSelected: false),
               elevation: 0,
               currentIndex: _selectedIndex,
-              onTap: _handleTabTap,
+              onTap: handleTabTap,
               type: BottomNavigationBarType.fixed,
               showSelectedLabels: true,
               showUnselectedLabels: true,
@@ -155,21 +456,21 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
                   index: 0,
                 ),
                 _buildNavItem(
-                  icon: Icons.local_gas_station_outlined,
-                  activeIcon: Icons.local_gas_station,
-                  label: 'Gas',
+                  icon: Icons.water_drop_outlined,
+                  activeIcon: Icons.water_drop,
+                  label: 'Crude',
                   index: 1,
                 ),
                 _buildNavItem(
-                  icon: Icons.gas_meter_outlined,
-                  activeIcon: Icons.gas_meter,
-                  label: 'Fuel',
+                  icon: Icons.local_gas_station_outlined,
+                  activeIcon: Icons.local_gas_station,
+                  label: 'Gas',
                   index: 2,
                 ),
                 _buildNavItem(
                   icon: Icons.ev_station_outlined,
                   activeIcon: Icons.ev_station,
-                  label: 'Diesel/EV',
+                  label: 'EV',
                   index: 3,
                 ),
                 _buildNavItem(
@@ -179,10 +480,16 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
                   index: 4,
                 ),
                 _buildNavItem(
-                  icon: Icons.water_drop_outlined,
-                  activeIcon: Icons.water_drop,
-                  label: 'Crude',
+                  icon: Icons.oil_barrel_outlined,
+                  activeIcon: Icons.oil_barrel,
+                  label: 'Diesel',
                   index: 5,
+                ),
+                _buildNavItem(
+                  icon: Icons.gas_meter_outlined,
+                  activeIcon: Icons.gas_meter,
+                  label: 'Fuel',
+                  index: 6,
                 ),
               ],
             ),
@@ -198,19 +505,66 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
     required String label,
     required int index,
   }) {
+    final isLocked = (index == 2 && !_isGasUnlocked) ||
+        (index == 4 && !_isStockUnlocked);
+
     return BottomNavigationBarItem(
-      icon: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Icon(icon, size: 22, color: AppColors.navUnselected),
+      icon: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Icon(icon, size: 22, color: AppColors.navUnselected),
+          ),
+          if (isLocked)
+            Positioned(
+              top: -2,
+              right: -4,
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFF9500),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.lock,
+                  color: Colors.white,
+                  size: 9,
+                ),
+              ),
+            ),
+        ],
       ),
-      activeIcon: Container(
-        margin: const EdgeInsets.symmetric(vertical: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(
-          color: AppColors.navSelected.withValues(alpha: 0.18),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(activeIcon, size: 22, color: AppColors.navSelected),
+      activeIcon: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            margin: const EdgeInsets.symmetric(vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: AppColors.navSelected.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(activeIcon, size: 22, color: AppColors.navSelected),
+          ),
+          if (isLocked)
+            Positioned(
+              top: -2,
+              right: -4,
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFF9500),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.lock,
+                  color: Colors.white,
+                  size: 9,
+                ),
+              ),
+            ),
+        ],
       ),
       label: label,
     );

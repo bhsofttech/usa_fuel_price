@@ -8,35 +8,34 @@ import 'package:usa_gas_price/theme/design_tokens.dart';
 
 import '../controller/time_controller.dart';
 
-class WorldClockScreen extends StatelessWidget {
-  final TimeController controller = Get.put(TimeController());
+class WorldClockScreen extends StatefulWidget {
+  const WorldClockScreen({super.key});
 
-  WorldClockScreen({super.key});
+  @override
+  State<WorldClockScreen> createState() => _WorldClockScreenState();
+}
+
+class _WorldClockScreenState extends State<WorldClockScreen> {
+  final TimeController controller = Get.put(TimeController());
+  final TextEditingController _searchController = TextEditingController();
 
   final List<Map<String, String>> continents = const [
-    {
-      'name': 'USA',
-    },
-    {
-      'name': 'Europe',
-    },
-    {
-      'name': 'North America',
-    },
-    {
-      'name': 'South America',
-    },
-    {
-      'name': 'Australia',
-    },
-    {
-      'name': 'Asia',
-    },
-    {
-      'name': 'Africa',
-    },
+    {'name': 'All'},
+    {'name': 'USA'},
+    {'name': 'Europe'},
+    {'name': 'Asia'},
+    {'name': 'North America'},
+    {'name': 'South America'},
+    {'name': 'Africa'},
+    {'name': 'Australia'},
   ];
-  final Color primaryBlue = AppColors.brick;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -58,7 +57,8 @@ class WorldClockScreen extends StatelessWidget {
           iconTheme: const IconThemeData(color: Colors.white),
           actions: [
             IconButton(
-              icon: const Icon(Icons.favorite_rounded, color: AppColors.appBarAction),
+              icon: const Icon(Icons.favorite_rounded,
+                  color: AppColors.appBarAction),
               onPressed: () => Get.to(() => const FavoritesPage(),
                   transition: Transition.cupertino),
               tooltip: 'Favorites',
@@ -69,39 +69,195 @@ class WorldClockScreen extends StatelessWidget {
         body: SafeArea(
           child: Column(
             children: [
-              TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                indicatorColor: AppColors.brick,
-                labelColor: AppColors.brick,
-                unselectedLabelColor: AppColors.textMuted,
-                dividerColor: Colors.transparent,
-                labelStyle: AppTextStyles.display(
-                  color: AppColors.brick,
-                  fontSize: 15.0,
-                  fontWeight: FontWeight.w600,
+              // Search Bar
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.line.withValues(alpha: 0.8),
+                      width: 1.0,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.ink.withValues(alpha: 0.04),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (val) => controller.onSearchChanged(val),
+                    style: AppTextStyles.body(
+                      color: AppColors.ink,
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Search city, state, or country...',
+                      hintStyle: AppTextStyles.body(
+                        color: AppColors.textMuted.withValues(alpha: 0.8),
+                        fontSize: 14.0,
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        color: AppColors.iconMuted,
+                        size: 22,
+                      ),
+                      suffixIcon: GetBuilder<TimeController>(
+                        builder: (ctrl) {
+                          if (ctrl.isSearching) {
+                            return IconButton(
+                              icon: const Icon(Icons.clear_rounded,
+                                  color: AppColors.iconMuted, size: 20),
+                              onPressed: () {
+                                _searchController.clear();
+                                ctrl.clearSearch();
+                              },
+                            );
+                          }
+                          return const SizedBox.shrink();
+                        },
+                      ),
+                      border: InputBorder.none,
+                      contentPadding:
+                          const EdgeInsets.symmetric(vertical: 13),
+                    ),
+                  ),
                 ),
-                unselectedLabelStyle: AppTextStyles.body(
-                  color: AppColors.textMuted,
-                  fontSize: 14.0,
-                  fontWeight: FontWeight.w500,
-                ),
-                tabs: continents.map((e) => Tab(text: e['name'])).toList(),
               ),
-              const SizedBox(height: 4),
+
+              // Dynamic Body: Search Results or Region Tabs
               Expanded(
-                child: TabBarView(
-                  children: continents
-                      .map((e) => ContinentTimeList(
-                            regionName: e['name']!,
-                          ))
-                      .toList(),
+                child: GetBuilder<TimeController>(
+                  builder: (ctrl) {
+                    if (ctrl.isSearching) {
+                      return _buildSearchResults(ctrl);
+                    }
+
+                    return Column(
+                      children: [
+                        TabBar(
+                          isScrollable: true,
+                          tabAlignment: TabAlignment.start,
+                          indicatorColor: AppColors.brick,
+                          labelColor: AppColors.brick,
+                          unselectedLabelColor: AppColors.textMuted,
+                          dividerColor: Colors.transparent,
+                          labelStyle: AppTextStyles.display(
+                            color: AppColors.brick,
+                            fontSize: 15.0,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          unselectedLabelStyle: AppTextStyles.body(
+                            color: AppColors.textMuted,
+                            fontSize: 14.0,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          tabs: continents
+                              .map((e) => Tab(text: e['name']))
+                              .toList(),
+                        ),
+                        const SizedBox(height: 4),
+                        Expanded(
+                          child: TabBarView(
+                            children: continents
+                                .map((e) => ContinentTimeList(
+                                      regionName: e['name']!,
+                                    ))
+                                .toList(),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildSearchResults(TimeController ctrl) {
+    if (ctrl.searchResults.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.search_off_rounded,
+                size: 56,
+                color: AppColors.textMuted.withValues(alpha: 0.5),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                "No Cities Found",
+                style: AppTextStyles.display(
+                  color: AppColors.ink,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                "No results matching \"${ctrl.searchQuery}\". Try checking the spelling or search by country/state.",
+                textAlign: TextAlign.center,
+                style: AppTextStyles.body(
+                  color: AppColors.textMuted,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6.0),
+          child: Text(
+            "Found ${ctrl.searchResults.length} cities matching \"${ctrl.searchQuery}\"",
+            style: AppTextStyles.eyebrow(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textMuted,
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            padding: EdgeInsets.zero,
+            itemCount: ctrl.searchResults.length,
+            itemBuilder: (context, index) {
+              final item = ctrl.searchResults[index];
+              final isFav =
+                  ctrl.favorites.any((e) => e.city.toLowerCase() == item.city.toLowerCase());
+              return TimeCard(
+                item: item,
+                isFav: isFav,
+                onFavTap: () async {
+                  Get.find<GoogleAdsController>().navigateWithAd(
+                    onAction: () async {
+                      await ctrl.saveFavorites(info: item);
+                    },
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
@@ -126,13 +282,9 @@ class _ContinentTimeListState extends State<ContinentTimeList>
   @override
   void initState() {
     super.initState();
-    // Fetch data if not already present
     final TimeController controller = Get.find();
     if (controller.continentData[widget.regionName] == null ||
         controller.continentData[widget.regionName]!.isEmpty) {
-      // Using simpler fetch trigger
-      // We should avoid setState in initState unless we listen to controller
-      // But controller.fetch is async
       WidgetsBinding.instance.addPostFrameCallback((_) {
         controller.fetchContinentTime(widget.regionName);
       });
@@ -152,11 +304,21 @@ class _ContinentTimeListState extends State<ContinentTimeList>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const CircularProgressIndicator(color: Color(0xFF6366F1)),
+                const CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: AppColors.brick,
+                ),
                 const SizedBox(height: 16),
                 FadeIn(
-                    child: Text("Loading ${widget.regionName}...",
-                        style: const TextStyle(color: Colors.white54))),
+                  child: Text(
+                    "Loading ${widget.regionName}...",
+                    style: AppTextStyles.body(
+                      color: AppColors.textMuted,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
               ],
             ),
           );
@@ -167,14 +329,31 @@ class _ContinentTimeListState extends State<ContinentTimeList>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.public_off, size: 64, color: Colors.white24),
+                Icon(
+                  Icons.public_off,
+                  size: 64,
+                  color: AppColors.textMuted.withValues(alpha: 0.4),
+                ),
                 const SizedBox(height: 16),
-                Text("No data for ${widget.regionName}",
-                    style: const TextStyle(color: Colors.white54)),
+                Text(
+                  "No data for ${widget.regionName}",
+                  style: AppTextStyles.display(
+                    fontSize: 16,
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
                 TextButton(
                   onPressed: () =>
                       controller.fetchContinentTime(widget.regionName),
-                  child: const Text("Retry"),
+                  child: Text(
+                    "Retry",
+                    style: AppTextStyles.body(
+                      color: AppColors.brick,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 )
               ],
             ),
@@ -186,15 +365,16 @@ class _ContinentTimeListState extends State<ContinentTimeList>
           itemCount: data.length,
           itemBuilder: (context, index) {
             final item = data[index];
-            final isFav = controller.favorites.any((e) => e.city == item.city);
+            final isFav = controller.favorites.any((e) => e.city.toLowerCase() == item.city.toLowerCase());
             return TimeCard(
               item: item,
               isFav: isFav,
               onFavTap: () async {
                 Get.find<GoogleAdsController>().navigateWithAd(
-                    onAction: () async {
-                  await controller.saveFavorites(info: item);
-                });
+                  onAction: () async {
+                    await controller.saveFavorites(info: item);
+                  },
+                );
               },
             );
           },

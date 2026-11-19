@@ -32,6 +32,8 @@ class _StockListScreenState extends State<StockListScreen>
   @override
   void initState() {
     super.initState();
+    stockController.fechStockLoading.value = true;
+    stockController.stocks = [];
     stockController.fetchStocks(widget.url);
 
     // Sync vertical

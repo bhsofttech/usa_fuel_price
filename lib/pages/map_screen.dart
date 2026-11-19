@@ -205,8 +205,8 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
             builder: (context, constraints) {
               const cardPadding =
                   EdgeInsets.symmetric(horizontal: 4, vertical: 8);
-              final mapWidth = constraints.maxWidth -
-                  (cardPadding.left + cardPadding.right);
+              final mapWidth =
+                  constraints.maxWidth - (cardPadding.left + cardPadding.right);
               final mapHeight = mapWidth * 0.636;
               final mapSize = Size(mapWidth, mapHeight);
 
@@ -238,74 +238,108 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                "Interactive Map",
-                                style: AppTextStyles.display(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.ink,
-                                ),
-                              ),
-                              if (hoveredState != null)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 9, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.mapSelected
-                                        .withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: AppColors.mapSelectedBorder
-                                          .withValues(alpha: 0.35),
-                                      width: 1.0,
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    "Interactive Map",
+                                    style: AppTextStyles.display(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.ink,
                                     ),
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: BoxDecoration(
-                                          color: AppColors.mapSelected,
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: AppColors.mapSelectedBorder,
-                                            width: 1.0,
+                                  if (hoveredState != null)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.mapSelected
+                                            .withValues(alpha: 0.12),
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: AppColors.mapSelectedBorder
+                                              .withValues(alpha: 0.35),
+                                          width: 1.0,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Container(
+                                            width: 8,
+                                            height: 8,
+                                            decoration: BoxDecoration(
+                                              color: AppColors.mapSelected,
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: AppColors.mapSelectedBorder,
+                                                width: 1.0,
+                                              ),
+                                            ),
                                           ),
-                                        ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            "${getStateName(hoveredState!)} ($hoveredState)",
+                                            style: AppTextStyles.eyebrow(
+                                              color: AppColors.ink,
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        "${getStateName(hoveredState!)} ($hoveredState)",
-                                        style: AppTextStyles.eyebrow(
-                                          color: AppColors.ink,
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: AppColors.gold.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: AppColors.gold.withValues(alpha: 0.35),
+                                    width: 1.0,
                                   ),
-                                )
-                              else
-                                Row(
+                                ),
+                                child: Row(
                                   children: [
-                                    const Icon(Icons.touch_app,
-                                        size: 16, color: AppColors.brick),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      "Tap a state to inspect",
-                                      style: AppTextStyles.eyebrow(
-                                        color: AppColors.brick,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
+                                    const Icon(
+                                      Icons.touch_app_rounded,
+                                      size: 16,
+                                      color: AppColors.brick,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: RichText(
+                                        text: TextSpan(
+                                          style: AppTextStyles.caption(
+                                            fontSize: 11.5,
+                                            color: AppColors.ink,
+                                          ),
+                                          children: const [
+                                            TextSpan(
+                                              text: "Select any state on the map ",
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.brick,
+                                              ),
+                                            ),
+                                            TextSpan(
+                                              text: "to view its gas & fuel prices below.",
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 10),
@@ -600,8 +634,7 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
               );
             },
             child: Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 10, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
               decoration: BoxDecoration(
                 color: AppColors.inkSoft,
                 borderRadius: BorderRadius.circular(10),
@@ -702,8 +735,7 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
                 ],
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: AppColors.mapSelected.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
@@ -744,8 +776,7 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _buildPriceItem('Regular', gas.regular, AppColors.sage),
-              _buildPriceItem(
-                  'Mid-Grade', gas.midGrade, AppColors.gold),
+              _buildPriceItem('Mid-Grade', gas.midGrade, AppColors.gold),
               _buildPriceItem('Premium', gas.premium, AppColors.brick),
               _buildPriceItem('Diesel', gas.diesel, AppColors.brickDark),
             ],
@@ -772,8 +803,8 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
             decoration: BoxDecoration(
               color: AppColors.mapSelected,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(
-                  color: AppColors.mapSelectedBorder, width: 1.4),
+              border:
+                  Border.all(color: AppColors.mapSelectedBorder, width: 1.4),
             ),
             child: Text(
               stateCode,
@@ -840,9 +871,7 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
         Text(
           displayPrice,
           style: AppTextStyles.tabularPrice(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: AppColors.ink),
+              fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.ink),
         ),
       ],
     );
@@ -949,7 +978,10 @@ class _MapPainter extends CustomPainter {
 
       final color = _getColorForPrice(price);
       canvas.drawPath(
-          path, Paint()..style = PaintingStyle.fill..color = color);
+          path,
+          Paint()
+            ..style = PaintingStyle.fill
+            ..color = color);
       canvas.drawPath(path, unselectedStroke);
     });
 

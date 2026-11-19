@@ -9,7 +9,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:usa_gas_price/controller/gas_controller.dart';
+import 'package:usa_gas_price/pages/desial_price.dart';
 import 'package:usa_gas_price/pages/diesel_ev_tab_screen.dart';
+import 'package:usa_gas_price/pages/ev_price.dart';
 import 'package:usa_gas_price/theme/design_tokens.dart';
 
 void main() {
@@ -60,4 +62,29 @@ void main() {
     final tabBarView = tester.widget<TabBarView>(find.byType(TabBarView));
     expect(tabBarView.physics, isA<NeverScrollableScrollPhysics>());
   });
+
+  testWidgets('DesialPrice renders with AppBar when showAppBar is true', (WidgetTester tester) async {
+    Get.put(GasController());
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: buildAppTheme(),
+        home: const DesialPrice(showAppBar: true),
+      ),
+    );
+
+    expect(find.text('USA State Diesel Prices'), findsOneWidget);
+  });
+
+  testWidgets('EvPrice renders with AppBar when showAppBar is true', (WidgetTester tester) async {
+    Get.put(GasController());
+    await tester.pumpWidget(
+      GetMaterialApp(
+        theme: buildAppTheme(),
+        home: const EvPrice(showAppBar: true),
+      ),
+    );
+
+    expect(find.text('USA EV Charging Prices'), findsOneWidget);
+  });
 }
+

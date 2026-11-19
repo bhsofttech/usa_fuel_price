@@ -288,9 +288,8 @@ class _StockCategoriesScreenState extends State<StockCategoriesScreen>
                     category.icon,
                     category.color,
                     [category.color.withOpacity(0.7), category.color],
-                    () => Get.find<GoogleAdsController>().navigateWithAd(
-                      nextPage: StockListScreen(url: category.route),
-                    ),
+                    () => Get.to(()=>StockListScreen(url: category.route) )
+                    
                   ),
                 ),
               ),

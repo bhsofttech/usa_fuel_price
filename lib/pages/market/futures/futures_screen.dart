@@ -154,6 +154,7 @@ class _FuturesScreenState extends State<FuturesScreen>
             position: _slideAnimation,
             child: Obx(() {
               return SnapHelperWidget(
+                useConnectionStateForLoader: true,
                 future: stockController.futuresFuture.value,
                 initialData: cachedbfuturesFuture,
                 loadingWidget: Container(

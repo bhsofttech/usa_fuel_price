@@ -20,7 +20,7 @@ List<StockData>? cachedbETFFuture;
 List<StockData>? cachedbfuturesFuture;
 List<StockData>? cachedbForexFuture;
 
-const bool isTestMode = true;
+const bool isTestMode = false;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,11 +31,13 @@ void main() async {
   MobileAds.instance.initialize();
   Get.put(GoogleAdsController(), permanent: true);
 
-  runApp(GetMaterialApp(
-    debugShowCheckedModeBanner: false,
-    theme: buildAppTheme(),
-    home: const SplashScreen(),
-  ));
+  runApp(
+    GetMaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: buildAppTheme(),
+      home: const SplashScreen(),
+    ),
+  );
 }
 
 enum CountryList {
@@ -230,12 +232,12 @@ enum CountryList {
   Samoa,
   Solomon_Islands,
   Tonga,
-  Vanuatu
+  Vanuatu,
 }
 
 Future<bool> checkConnection() async {
-  List<ConnectivityResult> connectivityResult =
-      await Connectivity().checkConnectivity();
+  List<ConnectivityResult> connectivityResult = await Connectivity()
+      .checkConnectivity();
   return !connectivityResult.contains(ConnectivityResult.none);
 }
 

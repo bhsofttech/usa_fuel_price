@@ -115,45 +115,45 @@ class _FuelPriceScreenState extends State<FuelPriceScreen>
                 ),
 
                 // Finance Section
-                _buildNavigationCard(
-                  label: "World Currencies Price",
-                  subtitle: "Global Exchange Rates",
-                  icon: Icons.currency_exchange_rounded,
-                  color1: const Color(0xFFAF52DE),
-                  color2: const Color(0xFF5856D6),
-                  onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
-                    nextPage: const DataDetailsScreen(
-                      title: "World Currencies Price",
-                      endPoint: "https://tradingeconomics.com/currencies",
-                    ),
-                  ),
-                ),
-                _buildNavigationCard(
-                  label: "World Crypto Price",
-                  subtitle: "Digital Asset Markets",
-                  icon: Icons.currency_bitcoin_rounded,
-                  color1: const Color(0xFF5856D6),
-                  color2: const Color(0xFF343396),
-                  onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
-                    nextPage: const DataDetailsScreen(
-                      title: "World Crypto Price",
-                      endPoint: "https://tradingeconomics.com/crypto",
-                    ),
-                  ),
-                ),
-                _buildNavigationCard(
-                  label: "World Bonds",
-                  subtitle: "Fixed Income Securities",
-                  icon: Icons.analytics_rounded,
-                  color1: const Color(0xFF5E5CE6),
-                  color2: const Color(0xFF24235C),
-                  onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
-                    nextPage: const DataDetailsScreen(
-                      title: "World Bonds",
-                      endPoint: "https://tradingeconomics.com/bonds",
-                    ),
-                  ),
-                ),
+                // _buildNavigationCard(
+                //   label: "World Currencies Price",
+                //   subtitle: "Global Exchange Rates",
+                //   icon: Icons.currency_exchange_rounded,
+                //   color1: const Color(0xFFAF52DE),
+                //   color2: const Color(0xFF5856D6),
+                //   onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                //     nextPage: const DataDetailsScreen(
+                //       title: "World Currencies Price",
+                //       endPoint: "https://tradingeconomics.com/currencies",
+                //     ),
+                //   ),
+                // ),
+                // _buildNavigationCard(
+                //   label: "World Crypto Price",
+                //   subtitle: "Digital Asset Markets",
+                //   icon: Icons.currency_bitcoin_rounded,
+                //   color1: const Color(0xFF5856D6),
+                //   color2: const Color(0xFF343396),
+                //   onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                //     nextPage: const DataDetailsScreen(
+                //       title: "World Crypto Price",
+                //       endPoint: "https://tradingeconomics.com/crypto",
+                //     ),
+                //   ),
+                // ),
+                // _buildNavigationCard(
+                //   label: "World Bonds",
+                //   subtitle: "Fixed Income Securities",
+                //   icon: Icons.analytics_rounded,
+                //   color1: const Color(0xFF5E5CE6),
+                //   color2: const Color(0xFF24235C),
+                //   onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                //     nextPage: const DataDetailsScreen(
+                //       title: "World Bonds",
+                //       endPoint: "https://tradingeconomics.com/bonds",
+                //     ),
+                //   ),
+                // ),
 
                 // Economy Section
                 _buildNavigationCard(

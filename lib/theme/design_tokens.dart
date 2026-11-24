@@ -203,7 +203,8 @@ ThemeData buildAppTheme() {
   return ThemeData(
     scaffoldBackgroundColor: AppColors.cream,
     colorScheme: ColorScheme.fromSeed(seedColor: AppColors.brick),
-    textTheme: GoogleFonts.interTextTheme().apply(
+    textTheme: ThemeData.light().textTheme.apply(
+      fontFamily: GoogleFonts.inter().fontFamily,
       bodyColor: AppColors.ink,
       displayColor: AppColors.ink,
     ),

@@ -14,10 +14,12 @@ import 'package:usa_gas_price/theme/design_tokens.dart';
 /// Clean, accessible, offline-first, zero dummy data.
 class GarageHubScreen extends StatefulWidget {
   final int initialTabIndex;
+  final bool showBackButton;
 
   const GarageHubScreen({
     super.key,
     this.initialTabIndex = 0,
+    this.showBackButton = true,
   });
 
   @override
@@ -212,12 +214,14 @@ class _GarageHubScreenState extends State<GarageHubScreen>
         backgroundColor: AppColors.ink,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              color: Colors.white, size: 20),
-          tooltip: 'Back',
-          onPressed: () => Navigator.of(context).pop(),
-        ),
+        leading: (widget.showBackButton && Navigator.of(context).canPop())
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                    color: Colors.white, size: 20),
+                tooltip: 'Back',
+                onPressed: () => Navigator.of(context).pop(),
+              )
+            : null,
         title: Column(
           children: [
             Text(

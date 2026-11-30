@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:html/parser.dart' as parser;
-import 'package:usa_gas_price/time/time_setup_screen.dart';
 
 
 class DieselCityWiseScreen extends StatefulWidget {
@@ -212,17 +211,6 @@ class _DieselCityWiseScreenState extends State<DieselCityWiseScreen>
         preferredSize: const Size.fromHeight(56),
         child: AppBar(
           leadingWidth: 50,
-          actions: [
-            IconButton(
-              icon: const Icon(
-                Icons.access_time_outlined,
-                color: Color(0xFF007AFF),
-              ),
-              onPressed: () {
-                Get.to(() => const TimeSetupScreen());
-              },
-            ).paddingOnly(bottom: 5),
-          ],
           backgroundColor: cardWhite.withOpacity(0.95),
           elevation: 0,
           systemOverlayStyle: SystemUiOverlayStyle.dark,

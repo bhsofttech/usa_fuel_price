@@ -4,7 +4,6 @@ import 'package:flutter_spinkit/flutter_spinkit.dart';
 import 'package:get/get.dart';
 import 'package:usa_gas_price/controller/gas_controller.dart';
 import 'package:usa_gas_price/theme/design_tokens.dart';
-import 'package:usa_gas_price/time/time_setup_screen.dart';
 
 import '../widgets/data_widget.dart';
 
@@ -105,17 +104,6 @@ class _DesialPriceState extends State<DesialPrice>
         ),
       ),
       iconTheme: const IconThemeData(color: Colors.white),
-      actions: [
-        IconButton(
-          icon: const Icon(
-            Icons.access_time_outlined,
-            color: AppColors.goldTint,
-          ),
-          onPressed: () {
-            Get.to(() => const TimeSetupScreen());
-          },
-        ).paddingOnly(bottom: 5),
-      ],
     );
   }
 

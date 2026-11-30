@@ -6,12 +6,10 @@ import 'package:usa_gas_price/model/gas_info.dart';
 import 'package:path_drawing/path_drawing.dart';
 import 'package:usa_gas_price/controller/google_ads_controller.dart';
 import 'package:usa_gas_price/pages/national_gas_price.dart';
-import 'package:usa_gas_price/pages/garage/garage_hub_screen.dart';
 import 'package:usa_gas_price/pages/onboarding/onboarding_screen.dart';
 import 'package:usa_gas_price/pages/tools/gas_vs_ev_screen.dart';
 import 'package:usa_gas_price/pages/tools/trip_calculator_screen.dart';
 import 'package:usa_gas_price/theme/design_tokens.dart';
-import 'package:usa_gas_price/time/time_setup_screen.dart';
 import 'package:xml/xml.dart';
 
 class GasMapHitTestApp extends StatefulWidget {
@@ -190,13 +188,6 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
           ),
         ),
         iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.access_time_outlined,
-                color: AppColors.goldTint),
-            onPressed: () => Get.to(() => const TimeSetupScreen()),
-          ),
-        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -626,55 +617,7 @@ class _GasMapHitTestAppState extends State<GasMapHitTestApp> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          GestureDetector(
-            onTap: () {
-              Get.find<GoogleAdsController>().navigateWithAd(
-                nextPage: const GarageHubScreen(),
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppColors.inkSoft,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: AppColors.gold.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.directions_car_rounded,
-                      size: 18, color: AppColors.navSelected),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Garage & Mileage Tracker",
-                          style: AppTextStyles.body(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                        Text(
-                          "Fuel economy, IRS tax deductions & multi-vehicle fleet",
-                          style: AppTextStyles.caption(
-                            color: AppColors.textOnInkSecondary,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.arrow_forward_ios_rounded,
-                      size: 12, color: AppColors.goldTint),
-                ],
-              ),
-            ),
-          ),
+
         ],
       ),
     );

@@ -8,7 +8,6 @@ import 'package:usa_gas_price/new_flow/data_details_screen.dart';
 import 'package:usa_gas_price/new_flow/natural_gas_list_screen.dart';
 import 'package:usa_gas_price/new_flow/electricity_list_screen.dart';
 import 'package:usa_gas_price/theme/design_tokens.dart';
-import 'package:usa_gas_price/time/time_setup_screen.dart';
 
 class FuelPriceScreen extends StatefulWidget {
   const FuelPriceScreen({super.key});
@@ -55,17 +54,6 @@ class _FuelPriceScreenState extends State<FuelPriceScreen>
           ),
         ),
         iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.access_time_outlined,
-              color: AppColors.goldTint,
-            ),
-            onPressed: () {
-              Get.to(() => const TimeSetupScreen());
-            },
-          ).paddingOnly(bottom: 5, right: 4),
-        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(

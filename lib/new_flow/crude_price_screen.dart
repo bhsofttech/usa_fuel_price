@@ -5,7 +5,6 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:html/parser.dart' as parser;
 import 'package:html/dom.dart' as dom;
-import 'package:usa_gas_price/time/time_setup_screen.dart';
 import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class CrudeOilPricesScreen extends StatefulWidget {
@@ -168,17 +167,6 @@ class _CrudeOilPricesScreenState extends State<CrudeOilPricesScreen>
           ),
         ),
         iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.access_time_outlined,
-              color: AppColors.goldTint,
-            ),
-            onPressed: () {
-              Get.to(() => const TimeSetupScreen());
-            },
-          ).paddingOnly(bottom: 5, right: 4),
-        ],
       ),
       body: SafeArea(
         child: isLoading

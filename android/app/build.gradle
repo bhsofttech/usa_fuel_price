@@ -41,7 +41,7 @@ def useNextGen = dartDefines['USE_NEXT_GEN_SDK'] == 'true'
 android {
     ndkVersion = "28.2.13676358"
     namespace "com.bhinfotech.usafuelprice"
-    compileSdkVersion 36
+    compileSdkVersion 37
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
@@ -59,7 +59,7 @@ android {
     defaultConfig {
         applicationId "com.bhinfotech.usafuelprice"
         minSdkVersion 24
-        targetSdk 36
+        targetSdk 37
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
         multiDexEnabled true
@@ -107,6 +107,7 @@ flutter {
 }
 
 dependencies {
+  implementation "androidx.core:core-ktx:1.15.0"
   implementation "org.jetbrains.kotlin:kotlin-stdlib:2.4.20"
   implementation "com.google.firebase:firebase-analytics"
   implementation "com.google.firebase:firebase-messaging:22.0.0"

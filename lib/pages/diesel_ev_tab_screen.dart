@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import 'package:usa_gas_price/pages/desial_price.dart';
 import 'package:usa_gas_price/pages/ev_price.dart';
 import 'package:usa_gas_price/theme/design_tokens.dart';
-import 'package:usa_gas_price/time/time_setup_screen.dart';
 
 class DieselEvTabScreen extends StatefulWidget {
   final int initialIndex;
@@ -39,17 +38,6 @@ class _DieselEvTabScreenState extends State<DieselEvTabScreen> {
             ),
           ),
           iconTheme: const IconThemeData(color: Colors.white),
-          actions: [
-            IconButton(
-              icon: const Icon(
-                Icons.access_time_outlined,
-                color: AppColors.goldTint,
-              ),
-              onPressed: () {
-                Get.to(() => const TimeSetupScreen());
-              },
-            ).paddingOnly(bottom: 5),
-          ],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(52),
             child: Container(

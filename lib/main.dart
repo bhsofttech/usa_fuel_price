@@ -22,8 +22,6 @@ List<StockData>? cachedbForexFuture;
 
 const bool isTestMode = false;
 
-
-
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 

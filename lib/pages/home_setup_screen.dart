@@ -5,8 +5,8 @@ import 'package:usa_gas_price/controller/gas_controller.dart';
 import 'package:usa_gas_price/controller/google_ads_controller.dart';
 import 'package:usa_gas_price/controller/stock_controller.dart';
 import 'package:usa_gas_price/controller/update_controller.dart';
-import 'package:usa_gas_price/new_flow/crude_price_screen.dart';
-import 'package:usa_gas_price/new_flow/fuel_price_screen.dart';
+import 'package:usa_gas_price/time/world_clock_screen.dart';
+import 'package:usa_gas_price/pages/garage/garage_hub_screen.dart';
 import 'package:usa_gas_price/pages/desial_price.dart';
 import 'package:usa_gas_price/pages/ev_price.dart';
 import 'package:usa_gas_price/pages/gas_price.dart';
@@ -399,7 +399,7 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
             _selectedIndex == 0
                 ? const Expanded(child: GasMapHitTestApp())
                 : _selectedIndex == 1
-                    ? const Expanded(child: CrudeOilPricesScreen())
+                    ? const Expanded(child: WorldClockScreen())
                     : _selectedIndex == 2
                         ? const Expanded(child: GasPrice())
                         : _selectedIndex == 3
@@ -409,7 +409,7 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
                                 : _selectedIndex == 5
                                     ? const Expanded(child: DesialPrice())
                                     : const Expanded(
-                                        child: FuelPriceScreen())
+                                        child: GarageHubScreen(showBackButton: false))
           ]),
         ),
       ),
@@ -456,9 +456,9 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
                   index: 0,
                 ),
                 _buildNavItem(
-                  icon: Icons.water_drop_outlined,
-                  activeIcon: Icons.water_drop,
-                  label: 'Crude',
+                  icon: Icons.access_time_outlined,
+                  activeIcon: Icons.access_time_filled,
+                  label: 'Clock',
                   index: 1,
                 ),
                 _buildNavItem(
@@ -486,9 +486,9 @@ class HomeSetupScreenState extends State<HomeSetupScreen> {
                   index: 5,
                 ),
                 _buildNavItem(
-                  icon: Icons.gas_meter_outlined,
-                  activeIcon: Icons.gas_meter,
-                  label: 'Fuel',
+                  icon: Icons.garage_outlined,
+                  activeIcon: Icons.garage,
+                  label: 'Garage',
                   index: 6,
                 ),
               ],

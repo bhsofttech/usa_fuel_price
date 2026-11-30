@@ -7,7 +7,6 @@ import 'package:html/parser.dart' as parser;
 import 'package:html/dom.dart' as dom;
 import 'package:usa_gas_price/controller/google_ads_controller.dart';
 import 'package:usa_gas_price/new_flow/gas_city_screen.dart';
-import 'package:usa_gas_price/time/time_setup_screen.dart';
 
 class GasPricesScreen extends StatefulWidget {
   const GasPricesScreen({super.key});
@@ -169,17 +168,6 @@ class _GasPricesScreenState extends State<GasPricesScreen>
         preferredSize: const Size.fromHeight(56),
         child: AppBar(
           leadingWidth: 50,
-          actions: [
-            IconButton(
-              icon: const Icon(
-                Icons.access_time_outlined,
-                color: Color(0xFF007AFF),
-              ),
-              onPressed: () {
-                Get.to(() => const TimeSetupScreen());
-              },
-            ).paddingOnly(bottom: 5),
-          ],
           backgroundColor: cardWhite.withOpacity(0.95),
           elevation: 0,
           systemOverlayStyle: SystemUiOverlayStyle.dark,

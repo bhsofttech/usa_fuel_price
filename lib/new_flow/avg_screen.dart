@@ -9,7 +9,6 @@ import 'package:usa_gas_price/new_flow/crude_oil_list_screen.dart';
 import 'package:usa_gas_price/new_flow/data_details_screen.dart';
 import 'package:usa_gas_price/new_flow/natural_gas_list_screen.dart';
 import 'package:usa_gas_price/new_flow/electricity_list_screen.dart';
-import 'package:usa_gas_price/time/time_setup_screen.dart';
 import 'package:usa_gas_price/theme/design_tokens.dart';
 
 class NationalAvgPrice extends StatefulWidget {
@@ -176,17 +175,6 @@ class _NationalAvgPriceState extends State<NationalAvgPrice>
           ),
         ),
         iconTheme: const IconThemeData(color: Colors.white),
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.access_time_outlined,
-              color: AppColors.goldTint,
-            ),
-            onPressed: () {
-              Get.to(() => const TimeSetupScreen());
-            },
-          ),
-        ],
       ),
       body: SafeArea(
         child: isLoading

@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Permissions for local scheduled reminders -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 
     <queries>
     <!-- If your app checks for SMS support -->
@@ -28,15 +32,15 @@
 
 
     <application
-        android:label="Gas Price USA"
+        android:label="Car Expenses"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
 
          <!-- Sample AdMob app ID: ca-app-pub-3940256099942544~3347511713 -->
-         <!-- <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/> -->
+         <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/>
 
          <!-- Real AdMob app ID: ca-app-pub-4630063238239050~2317061247  -->
-         <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-4630063238239050~6599289637"/>
+         <!-- <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-4630063238239050~6599289637"/> -->
 
        
         <activity

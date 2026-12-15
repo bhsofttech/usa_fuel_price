@@ -6,13 +6,13 @@ import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_dropdown.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/loan_lease_model.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/loan_lease_controller.dart';
 
 class AddEditLeaseView extends StatefulWidget {
@@ -49,6 +49,7 @@ class _AddEditLeaseViewState extends State<AddEditLeaseView> {
   String? _docPath;
   bool _enableReminder = true;
   bool _isSaving = false;
+  bool _endDateManuallyEdited = false;
   VehicleLeaseModel? _editRec;
 
   @override
@@ -56,11 +57,14 @@ class _AddEditLeaseViewState extends State<AddEditLeaseView> {
     super.initState();
     _editRec = widget.lease ?? (Get.arguments is VehicleLeaseModel ? Get.arguments as VehicleLeaseModel : null);
     final l = _editRec;
+    _endDateManuallyEdited = l != null;
 
     _selectedVehicleId = l?.vehicleId ??
-        (_controller.activeVehicles.isNotEmpty
-            ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? _controller.activeVehicles.first.id)
-            : '');
+        (resolveDefaultVehicleId(
+              _controller.activeVehicles,
+              controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+            ) ??
+            '');
     final veh = _controller.activeVehicles.firstWhereOrNull((v) => v.id == _selectedVehicleId);
     _providerCtrl = TextEditingController(text: l?.leasingProvider ?? '');
     _refCtrl = TextEditingController(text: l?.leaseReference ?? '');
@@ -70,12 +74,14 @@ class _AddEditLeaseViewState extends State<AddEditLeaseView> {
       text: l?.endDate ?? AppFormatters.dateToIso(DateTime(now.year + 3, now.month, now.day)),
     );
     _monthlyPayCtrl = TextEditingController(text: l != null ? l.monthlyPayment.toStringAsFixed(2) : '');
-    _downPayCtrl = TextEditingController(text: l != null ? l.downPayment.toStringAsFixed(2) : '0.00');
+    _downPayCtrl = TextEditingController(text: l != null && l.downPayment > 0 ? l.downPayment.toStringAsFixed(2) : '');
     _termCtrl = TextEditingController(text: (l?.leaseTerm ?? 36).toString());
     _mileageLimitCtrl = TextEditingController(text: l != null ? l.mileageLimit.toStringAsFixed(0) : '36000');
     _mileageUnit = l?.mileageLimitUnit ?? (AppFormatters.distanceUnit == 'km' ? 'Kilometers' : 'Miles');
-    _startOdoCtrl = TextEditingController(text: (l?.startOdometer ?? 0).toStringAsFixed(0));
-    _currOdoCtrl = TextEditingController(text: (l?.currentOdometer ?? veh?.currentOdometer ?? 0).toStringAsFixed(0));
+    final startOdo = l?.startOdometer ?? 0;
+    final currOdo = l?.currentOdometer ?? veh?.currentOdometer ?? 0;
+    _startOdoCtrl = TextEditingController(text: startOdo > 0 ? startOdo.toStringAsFixed(0) : '');
+    _currOdoCtrl = TextEditingController(text: currOdo > 0 ? currOdo.toStringAsFixed(0) : '');
     _excessRateCtrl = TextEditingController(text: l?.excessMileageRate?.toStringAsFixed(2) ?? '0.25');
     _residualCtrl = TextEditingController(text: l?.residualValue != null ? l!.residualValue!.toStringAsFixed(2) : '');
     _dueDayCtrl = TextEditingController(text: (l?.paymentDueDay ?? 1).toString());
@@ -104,15 +110,14 @@ class _AddEditLeaseViewState extends State<AddEditLeaseView> {
     super.dispose();
   }
 
-  Future<void> _pickDate(TextEditingController ctrl) async {
-    final initial = DateTime.tryParse(ctrl.text) ?? DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2060),
+  void _syncEndDateFromTerm() {
+    if (_endDateManuallyEdited) return;
+    final start = DateTime.tryParse(_startDateCtrl.text.trim()) ?? DateTime.now();
+    final months = int.tryParse(_termCtrl.text.trim()) ?? 36;
+    if (months <= 0) return;
+    _endDateCtrl.text = AppFormatters.dateToIso(
+      DateTime(start.year, start.month + months, start.day),
     );
-    if (picked != null) setState(() => ctrl.text = AppFormatters.dateToIso(picked));
   }
 
   Future<void> _save() async {
@@ -167,45 +172,32 @@ class _AddEditLeaseViewState extends State<AddEditLeaseView> {
             ...vehicles,
             ..._controller.allVehicles.where((v) => v.id == _selectedVehicleId),
           ];
+    final hasOptionalExtras = isEdit ||
+        _refCtrl.text.isNotEmpty ||
+        _residualCtrl.text.isNotEmpty ||
+        _docPath != null ||
+        _notesCtrl.text.isNotEmpty;
+    final termMonths = int.tryParse(_termCtrl.text.trim()) ?? 36;
 
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? 'Edit Vehicle Lease' : 'Add Vehicle Lease')),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
           children: [
             if (dropdownVehicles.isEmpty)
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveTintBg(context, AppColors.warningLight, AppColors.warning),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.directions_car_outlined, color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Add an active vehicle first to save a lease.', style: TextStyle(fontSize: 13)),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await Get.toNamed(AppRoutes.addVehicle);
-                        await _controller.loadVehicles();
-                        if (mounted && _controller.activeVehicles.isNotEmpty) {
-                          setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
-                        }
-                      },
-                      child: const Text('Add Vehicle'),
-                    ),
-                  ],
-                ),
+              EmptyVehicleBanner(
+                message: 'Add an active vehicle first to save a lease.',
+                onVehicleAdded: () async {
+                  await _controller.loadVehicles();
+                  if (mounted && _controller.activeVehicles.isNotEmpty) {
+                    setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
+                  }
+                },
               ),
             FormSectionCard(
-              title: 'Lease Provider & Payment',
+              title: 'Lease Provider & Terms',
               icon: Icons.assignment_rounded,
               iconColor: AppColors.accentIndigo,
               children: [
@@ -223,40 +215,20 @@ class _AddEditLeaseViewState extends State<AddEditLeaseView> {
                   const SizedBox(height: 12),
                 ],
                 CustomTextField(
-                  label: 'Leasing Provider *',
+                  label: 'Leasing Provider',
+                  isRequired: true,
+                  hint: 'e.g. Auto Finance Co., Bank Lease, Credit Union',
                   controller: _providerCtrl,
                   validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                 ),
                 const SizedBox(height: 12),
-                CustomTextField(label: 'Lease Reference (Optional)', controller: _refCtrl),
-                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: CustomTextField(
-                        label: 'Start Date *',
-                        controller: _startDateCtrl,
-                        readOnly: true,
-                        onTap: () => _pickDate(_startDateCtrl),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'End Date *',
-                        controller: _endDateCtrl,
-                        readOnly: true,
-                        onTap: () => _pickDate(_endDateCtrl),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'Monthly Payment (${AppFormatters.currencySymbol}) *',
+                        label: 'Monthly Payment (${AppFormatters.currencySymbol})',
+                        isRequired: true,
+                        hint: '0.00',
                         controller: _monthlyPayCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         validator: (v) => AppValidators.positiveNumber(v, 'Monthly payment'),
@@ -265,7 +237,8 @@ class _AddEditLeaseViewState extends State<AddEditLeaseView> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: CustomTextField(
-                        label: 'Down Payment (${AppFormatters.currencySymbol})',
+                        label: 'Down / Cap Reduction (${AppFormatters.currencySymbol})',
+                        hint: '0.00',
                         controller: _downPayCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         validator: (v) => AppValidators.optionalPositiveNumber(v, 'Down payment'),
@@ -278,9 +251,11 @@ class _AddEditLeaseViewState extends State<AddEditLeaseView> {
                   children: [
                     Expanded(
                       child: CustomTextField(
-                        label: 'Lease Term (Months) *',
+                        label: 'Lease Term (Months)',
+                        isRequired: true,
                         controller: _termCtrl,
                         keyboardType: TextInputType.number,
+                        onChanged: (_) => setState(() => _syncEndDateFromTerm()),
                         validator: (v) {
                           final t = int.tryParse(v?.trim() ?? '');
                           if (t == null || t <= 0) return 'Invalid term';
@@ -288,6 +263,88 @@ class _AddEditLeaseViewState extends State<AddEditLeaseView> {
                         },
                       ),
                     ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: CustomTextField(
+                        label: 'Total Mileage Limit',
+                        isRequired: true,
+                        controller: _mileageLimitCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        onChanged: (_) => setState(() {}),
+                        validator: (v) => AppValidators.positiveNumber(v, 'Mileage limit'),
+                      ),
+                    ),
+                  ],
+                ),
+                QuickSuggestionChips(
+                  options: [
+                    for (final m in [24, 36, 48])
+                      QuickChipOption(
+                        label: '$m Mo',
+                        selected: _termCtrl.text.trim() == '$m',
+                        onTap: () => setState(() {
+                          _termCtrl.text = '$m';
+                          _syncEndDateFromTerm();
+                        }),
+                      ),
+                    for (final yrRate in [10000, 12000, 15000])
+                      QuickChipOption(
+                        label: '${yrRate ~/ 1000}k/yr',
+                        selected: _mileageLimitCtrl.text.trim() ==
+                            ((yrRate * termMonths) / 12).round().toString(),
+                        onTap: () => setState(() {
+                          final m = int.tryParse(_termCtrl.text.trim()) ?? 36;
+                          _mileageLimitCtrl.text = ((yrRate * m) / 12).round().toString();
+                        }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SmartDateField(
+                        label: 'Start Date',
+                        isoController: _startDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2060),
+                        isRequired: true,
+                        onChanged: (_) => _syncEndDateFromTerm(),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SmartDateField(
+                        label: 'End Date',
+                        isoController: _endDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2060),
+                        isRequired: true,
+                        onChanged: (_) => _endDateManuallyEdited = true,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Payment & End Date Reminder', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  value: _enableReminder,
+                  onChanged: (v) => setState(() => _enableReminder = v),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            OptionalFormSection(
+              title: 'Odometer, Excess Rate & Docs (Optional)',
+              subtitle: 'Reference #, due day, odometer limits, residual & document',
+              icon: Icons.speed_rounded,
+              iconColor: AppColors.accent,
+              initiallyExpanded: hasOptionalExtras,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: CustomTextField(label: 'Lease Reference', controller: _refCtrl)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: CustomTextField(
@@ -304,39 +361,17 @@ class _AddEditLeaseViewState extends State<AddEditLeaseView> {
                     ),
                   ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            FormSectionCard(
-              title: 'Mileage Allowance & Document',
-              icon: Icons.speed_rounded,
-              iconColor: AppColors.accent,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'Mileage Limit *',
-                        controller: _mileageLimitCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        validator: (v) => AppValidators.positiveNumber(v, 'Mileage limit'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: CustomDropdown<String>(
-                        label: 'Unit',
-                        value: _mileageUnit,
-                        items: const [
-                          DropdownMenuItem(value: 'Miles', child: Text('Miles')),
-                          DropdownMenuItem(value: 'Kilometers', child: Text('Kilometers')),
-                        ],
-                        onChanged: (v) {
-                          if (v != null) setState(() => _mileageUnit = v);
-                        },
-                      ),
-                    ),
+                const SizedBox(height: 12),
+                CustomDropdown<String>(
+                  label: 'Mileage Unit',
+                  value: _mileageUnit,
+                  items: const [
+                    DropdownMenuItem(value: 'Miles', child: Text('Miles')),
+                    DropdownMenuItem(value: 'Kilometers', child: Text('Kilometers')),
                   ],
+                  onChanged: (v) {
+                    if (v != null) setState(() => _mileageUnit = v);
+                  },
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -344,6 +379,7 @@ class _AddEditLeaseViewState extends State<AddEditLeaseView> {
                     Expanded(
                       child: CustomTextField(
                         label: 'Start Odometer',
+                        hint: '0',
                         controller: _startOdoCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       ),
@@ -352,6 +388,7 @@ class _AddEditLeaseViewState extends State<AddEditLeaseView> {
                     Expanded(
                       child: CustomTextField(
                         label: 'Current Odometer',
+                        hint: '0',
                         controller: _currOdoCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       ),
@@ -384,7 +421,7 @@ class _AddEditLeaseViewState extends State<AddEditLeaseView> {
                 ),
                 const SizedBox(height: 12),
                 CustomTextField(
-                  label: 'Residual / Buyout Price (${AppFormatters.currencySymbol}) (Optional)',
+                  label: 'Residual / Buyout Price (${AppFormatters.currencySymbol})',
                   hint: 'e.g. 21500.00 (lease-end purchase option)',
                   controller: _residualCtrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -392,19 +429,13 @@ class _AddEditLeaseViewState extends State<AddEditLeaseView> {
                 ),
                 const SizedBox(height: 12),
                 AttachmentPickerWidget(
-                  label: 'Lease Document (Optional)',
+                  label: 'Lease Document',
                   filePath: _docPath,
                   prefix: 'lease',
                   onChanged: (p) => setState(() => _docPath = p),
                 ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Payment & End Date Reminder', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                  value: _enableReminder,
-                  onChanged: (v) => setState(() => _enableReminder = v),
-                ),
-                CustomTextField(label: 'Notes (Optional)', controller: _notesCtrl, maxLines: 2),
+                const SizedBox(height: 12),
+                CustomTextField(label: 'Notes', controller: _notesCtrl, maxLines: 2),
               ],
             ),
             const SizedBox(height: 20),

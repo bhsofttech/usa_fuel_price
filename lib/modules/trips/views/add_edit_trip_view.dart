@@ -6,6 +6,7 @@ import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_card.dart';
@@ -15,7 +16,6 @@ import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/payment_method_model.dart';
 import '../../../data/models/trip_model.dart';
 import '../../../data/repositories/payment_method_repository.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/trip_controller.dart';
 
 class AddEditTripView extends StatefulWidget {
@@ -61,6 +61,8 @@ class _AddEditTripViewState extends State<AddEditTripView> {
   List<PaymentMethodModel> _paymentMethods = [];
   bool _recordAsExpense = false;
   bool _isSaving = false;
+  bool _nameManuallyEdited = false;
+  bool _endOdoManuallyEdited = false;
   VehicleTripModel? _editRec;
 
   @override
@@ -68,14 +70,17 @@ class _AddEditTripViewState extends State<AddEditTripView> {
     super.initState();
     _editRec = widget.trip ?? (Get.arguments is VehicleTripModel ? Get.arguments as VehicleTripModel : null);
     final t = _editRec;
+    _nameManuallyEdited = t != null;
+    _endOdoManuallyEdited = t?.endOdometer != null;
 
     _vehicleId = t?.vehicleId ??
-        (_controller.activeVehicles.isNotEmpty
-            ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? _controller.activeVehicles.first.id)
-            : '');
+        (resolveDefaultVehicleId(
+              _controller.activeVehicles,
+              controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+            ) ??
+            '');
     final veh = _controller.activeVehicles.firstWhereOrNull((v) => v.id == _vehicleId);
 
-    _nameCtrl = TextEditingController(text: t?.tripName ?? '');
     if (t != null && !AppConstants.tripTypes.contains(t.tripType)) {
       _tripType = 'Other';
       _customTypeCtrl = TextEditingController(text: t.tripType);
@@ -83,6 +88,7 @@ class _AddEditTripViewState extends State<AddEditTripView> {
       _tripType = t?.tripType ?? AppConstants.tripTypes.first;
       _customTypeCtrl = TextEditingController();
     }
+    _nameCtrl = TextEditingController(text: t?.tripName ?? '');
     final now = DateTime.now();
     _startDateCtrl = TextEditingController(text: t?.startDate ?? AppFormatters.dateToIso(now));
     _startTimeRaw = t?.startTime ?? '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
@@ -92,15 +98,16 @@ class _AddEditTripViewState extends State<AddEditTripView> {
     _endTimeCtrl = TextEditingController(text: AppFormatters.formatTime(_endTimeRaw));
     _startLocCtrl = TextEditingController(text: t?.startLocation ?? '');
     _destCtrl = TextEditingController(text: t?.destination ?? '');
-    _startOdoCtrl = TextEditingController(text: (t?.startOdometer ?? veh?.currentOdometer ?? 0).toStringAsFixed(0));
+    final startOdo = t?.startOdometer ?? veh?.currentOdometer ?? 0;
+    _startOdoCtrl = TextEditingController(text: startOdo > 0 ? startOdo.toStringAsFixed(0) : '');
     _endOdoCtrl = TextEditingController(text: t?.endOdometer?.toStringAsFixed(0) ?? '');
     _distCtrl = TextEditingController(text: t != null ? t.totalDistance.toStringAsFixed(1) : '');
     _distUnit = t?.distanceUnit ?? (AppFormatters.distanceUnit == 'km' ? 'Kilometers' : 'Miles');
     _purposeCtrl = TextEditingController(text: t?.purpose ?? '');
-    _fuelCostCtrl = TextEditingController(text: t != null ? t.fuelCost.toStringAsFixed(2) : '0.00');
-    _tollCostCtrl = TextEditingController(text: t != null ? t.tollCost.toStringAsFixed(2) : '0.00');
-    _parkingCostCtrl = TextEditingController(text: t != null ? t.parkingCost.toStringAsFixed(2) : '0.00');
-    _otherCostCtrl = TextEditingController(text: t != null ? t.otherCost.toStringAsFixed(2) : '0.00');
+    _fuelCostCtrl = TextEditingController(text: t != null && t.fuelCost > 0 ? t.fuelCost.toStringAsFixed(2) : '');
+    _tollCostCtrl = TextEditingController(text: t != null && t.tollCost > 0 ? t.tollCost.toStringAsFixed(2) : '');
+    _parkingCostCtrl = TextEditingController(text: t != null && t.parkingCost > 0 ? t.parkingCost.toStringAsFixed(2) : '');
+    _otherCostCtrl = TextEditingController(text: t != null && t.otherCost > 0 ? t.otherCost.toStringAsFixed(2) : '');
     _notesCtrl = TextEditingController(text: t?.notes ?? '');
     _attachmentPath = t?.attachmentPath;
     _pmId = t?.paymentMethodId;
@@ -145,12 +152,37 @@ class _AddEditTripViewState extends State<AddEditTripView> {
     super.dispose();
   }
 
+  void _syncAutoTripName() {
+    if (_nameManuallyEdited) return;
+    final start = _startLocCtrl.text.trim();
+    final dest = _destCtrl.text.trim();
+    if (start.isNotEmpty && dest.isNotEmpty) {
+      _nameCtrl.text = '$start -> $dest';
+    } else if (dest.isNotEmpty) {
+      _nameCtrl.text = '$_tripType: $dest';
+    } else if (start.isNotEmpty) {
+      _nameCtrl.text = '$_tripType from $start';
+    }
+  }
+
   void _recalcDistance() {
     final start = double.tryParse(_startOdoCtrl.text.trim());
     final end = double.tryParse(_endOdoCtrl.text.trim());
     if (start != null && end != null && end >= start) {
       _distCtrl.text = (end - start).toStringAsFixed(1);
     }
+    setState(() {});
+  }
+
+  void _onDistanceChanged() {
+    if (!_endOdoManuallyEdited) {
+      final start = double.tryParse(_startOdoCtrl.text.trim());
+      final dist = double.tryParse(_distCtrl.text.trim());
+      if (start != null && dist != null && dist > 0) {
+        _endOdoCtrl.text = (start + dist).toStringAsFixed(0);
+      }
+    }
+    setState(() {});
   }
 
   double get _totalCost {
@@ -159,16 +191,6 @@ class _AddEditTripViewState extends State<AddEditTripView> {
     final p = double.tryParse(_parkingCostCtrl.text.trim()) ?? 0.0;
     final o = double.tryParse(_otherCostCtrl.text.trim()) ?? 0.0;
     return f + t + p + o;
-  }
-
-  Future<void> _pickDate(TextEditingController ctrl) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.tryParse(ctrl.text) ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2050),
-    );
-    if (picked != null) setState(() => ctrl.text = AppFormatters.dateToIso(picked));
   }
 
   Future<void> _pickTime(TextEditingController ctrl, {required bool isStart}) async {
@@ -200,6 +222,12 @@ class _AddEditTripViewState extends State<AddEditTripView> {
     if (_vehicleId.isEmpty) {
       AppFeedback.showWarning('Please add or select a vehicle first.');
       return;
+    }
+    if (_nameCtrl.text.trim().isEmpty) {
+      _syncAutoTripName();
+      if (_nameCtrl.text.trim().isEmpty) {
+        _nameCtrl.text = '$_tripType Trip';
+      }
     }
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSaving = true);
@@ -267,42 +295,31 @@ class _AddEditTripViewState extends State<AddEditTripView> {
         _notesCtrl.text.isNotEmpty ||
         _attachmentPath != null ||
         _recordAsExpense;
+    final recentLocations = <String>[
+      ..._controller.trips.map((tr) => tr.startLocation.trim()),
+      ..._controller.trips.map((tr) => tr.destination.trim()),
+      'Home',
+      'Work',
+      'Airport',
+      'Client Site',
+    ].where((s) => s.isNotEmpty).toSet().take(6).toList();
 
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? 'Edit Trip' : 'Add Trip')),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
           children: [
             if (dropdownVehicles.isEmpty)
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveTintBg(context, AppColors.warningLight, AppColors.warning),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.directions_car_outlined, color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Add an active vehicle first to log a trip.', style: TextStyle(fontSize: 13)),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await Get.toNamed(AppRoutes.addVehicle);
-                        await _controller.loadVehicles();
-                        if (mounted && _controller.activeVehicles.isNotEmpty) {
-                          setState(() => _vehicleId = _controller.activeVehicles.first.id);
-                        }
-                      },
-                      child: const Text('Add Vehicle'),
-                    ),
-                  ],
-                ),
+              EmptyVehicleBanner(
+                message: 'Add an active vehicle first to log a trip.',
+                onVehicleAdded: () async {
+                  await _controller.loadVehicles();
+                  if (mounted && _controller.activeVehicles.isNotEmpty) {
+                    setState(() => _vehicleId = _controller.activeVehicles.first.id);
+                  }
+                },
               ),
             FormSectionCard(
               title: 'Trip & Route Details',
@@ -317,21 +334,49 @@ class _AddEditTripViewState extends State<AddEditTripView> {
                         : dropdownVehicles.first.id,
                     items: dropdownVehicles.map((v) => DropdownMenuItem(value: v.id, child: Text(v.name))).toList(),
                     onChanged: (v) {
-                      if (v != null) setState(() => _vehicleId = v);
+                      if (v != null) {
+                        final matched = dropdownVehicles.firstWhereOrNull((x) => x.id == v);
+                        setState(() {
+                          _vehicleId = v;
+                          if (matched != null && matched.currentOdometer > 0 && !isEdit) {
+                            _startOdoCtrl.text = matched.currentOdometer.toStringAsFixed(0);
+                          }
+                        });
+                      }
                     },
                   ),
                   const SizedBox(height: 12),
                 ],
-                CustomTextField(label: 'Trip Name *', controller: _nameCtrl, validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
-                const SizedBox(height: 12),
                 CustomDropdown<String>(
-                  label: 'Trip Type *',
+                  label: 'Trip Type',
+                  isRequired: true,
                   value: _tripType,
                   items: AppConstants.tripTypes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
                   onChanged: (v) {
-                    if (v != null) setState(() => _tripType = v);
+                    if (v != null) {
+                      setState(() {
+                        _tripType = v;
+                        _syncAutoTripName();
+                      });
+                    }
                   },
                 ),
+                if (!isEdit)
+                  QuickSuggestionChips(
+                    options: ['Personal', 'Business', 'Commute', 'Medical', 'Road Trip']
+                        .where((t) => AppConstants.tripTypes.contains(t))
+                        .map(
+                          (t) => QuickChipOption(
+                            label: t,
+                            selected: _tripType == t,
+                            onTap: () => setState(() {
+                              _tripType = t;
+                              _syncAutoTripName();
+                            }),
+                          ),
+                        )
+                        .toList(),
+                  ),
                 if (_tripType == 'Other') ...[
                   const SizedBox(height: 12),
                   CustomTextField(label: 'Custom Trip Type', controller: _customTypeCtrl),
@@ -339,20 +384,65 @@ class _AddEditTripViewState extends State<AddEditTripView> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(child: CustomTextField(label: 'Start Location *', controller: _startLocCtrl, validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null)),
+                    Expanded(
+                      child: CustomTextField(
+                        label: 'Start Location',
+                        isRequired: true,
+                        hint: 'e.g. Home',
+                        controller: _startLocCtrl,
+                        onChanged: (_) => setState(() => _syncAutoTripName()),
+                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                      ),
+                    ),
                     const SizedBox(width: 12),
-                    Expanded(child: CustomTextField(label: 'Destination *', controller: _destCtrl, validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null)),
+                    Expanded(
+                      child: CustomTextField(
+                        label: 'Destination',
+                        isRequired: true,
+                        hint: 'e.g. Work, Client',
+                        controller: _destCtrl,
+                        onChanged: (_) => setState(() => _syncAutoTripName()),
+                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                      ),
+                    ),
                   ],
+                ),
+                if (!isEdit && recentLocations.isNotEmpty)
+                  QuickSuggestionChips(
+                    caption: 'Quick Route Points (Tap to fill Start -> Dest)',
+                    options: recentLocations.map((loc) {
+                      return QuickChipOption(
+                        label: loc,
+                        onTap: () => setState(() {
+                          if (_startLocCtrl.text.trim().isEmpty) {
+                            _startLocCtrl.text = loc;
+                          } else {
+                            _destCtrl.text = loc;
+                          }
+                          _syncAutoTripName();
+                        }),
+                      );
+                    }).toList(),
+                  ),
+                const SizedBox(height: 12),
+                CustomTextField(
+                  label: 'Trip Name',
+                  isRequired: true,
+                  hint: 'Auto-fills from Start -> Destination',
+                  controller: _nameCtrl,
+                  onChanged: (v) => _nameManuallyEdited = v.trim().isNotEmpty,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                 ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
-                      child: CustomTextField(
-                        label: 'Start Date *',
-                        controller: _startDateCtrl,
-                        readOnly: true,
-                        onTap: () => _pickDate(_startDateCtrl),
+                      child: SmartDateField(
+                        label: 'Start Date',
+                        isoController: _startDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2050),
+                        isRequired: true,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -379,17 +469,12 @@ class _AddEditTripViewState extends State<AddEditTripView> {
                 Row(
                   children: [
                     Expanded(
-                      child: CustomTextField(
+                      child: SmartDateField(
                         label: 'End Date',
-                        controller: _endDateCtrl,
-                        readOnly: true,
-                        suffixIcon: _endDateCtrl.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear_rounded, size: 18),
-                                onPressed: () => setState(() => _endDateCtrl.clear()),
-                              )
-                            : null,
-                        onTap: () => _pickDate(_endDateCtrl),
+                        isoController: _endDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2050),
+                        allowClear: true,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -418,9 +503,12 @@ class _AddEditTripViewState extends State<AddEditTripView> {
                     Expanded(
                       child: CustomTextField(
                         label: 'Start Odometer *',
+                        hint: '0',
                         controller: _startOdoCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        validator: (v) => AppValidators.positiveNumber(v, 'Start odometer', allowZero: true),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? null
+                            : AppValidators.positiveNumber(v, 'Start odometer', allowZero: true),
                         onChanged: (_) => _recalcDistance(),
                       ),
                     ),
@@ -428,10 +516,14 @@ class _AddEditTripViewState extends State<AddEditTripView> {
                     Expanded(
                       child: CustomTextField(
                         label: 'End Odometer',
+                        hint: 'Auto or enter',
                         controller: _endOdoCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         validator: (v) => AppValidators.optionalPositiveNumber(v, 'End odometer'),
-                        onChanged: (_) => _recalcDistance(),
+                        onChanged: (v) {
+                          _endOdoManuallyEdited = v.trim().isNotEmpty;
+                          _recalcDistance();
+                        },
                       ),
                     ),
                   ],
@@ -441,11 +533,13 @@ class _AddEditTripViewState extends State<AddEditTripView> {
                   children: [
                     Expanded(
                       child: CustomTextField(
-                        label: 'Total Distance *',
+                        label: 'Total Distance',
+                        isRequired: true,
+                        hint: 'e.g. 24.5',
                         controller: _distCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         validator: (v) => AppValidators.positiveNumber(v, 'Total distance'),
-                        onChanged: (_) => setState(() {}),
+                        onChanged: (_) => _onDistanceChanged(),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -529,6 +623,7 @@ class _AddEditTripViewState extends State<AddEditTripView> {
                       Expanded(
                         child: CustomTextField(
                           label: 'Fuel (${AppFormatters.currencySymbol})',
+                          hint: '0.00',
                           controller: _fuelCostCtrl,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           validator: (v) => AppValidators.optionalPositiveNumber(v, 'Fuel cost'),
@@ -539,6 +634,7 @@ class _AddEditTripViewState extends State<AddEditTripView> {
                       Expanded(
                         child: CustomTextField(
                           label: 'Tolls (${AppFormatters.currencySymbol})',
+                          hint: '0.00',
                           controller: _tollCostCtrl,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           validator: (v) => AppValidators.optionalPositiveNumber(v, 'Toll cost'),
@@ -553,6 +649,7 @@ class _AddEditTripViewState extends State<AddEditTripView> {
                       Expanded(
                         child: CustomTextField(
                           label: 'Parking (${AppFormatters.currencySymbol})',
+                          hint: '0.00',
                           controller: _parkingCostCtrl,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           validator: (v) => AppValidators.optionalPositiveNumber(v, 'Parking cost'),
@@ -563,6 +660,7 @@ class _AddEditTripViewState extends State<AddEditTripView> {
                       Expanded(
                         child: CustomTextField(
                           label: 'Other (${AppFormatters.currencySymbol})',
+                          hint: '0.00',
                           controller: _otherCostCtrl,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           validator: (v) => AppValidators.optionalPositiveNumber(v, 'Other cost'),

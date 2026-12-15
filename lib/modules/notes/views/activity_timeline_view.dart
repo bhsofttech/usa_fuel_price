@@ -84,7 +84,7 @@ class _ActivityTimelineViewState extends State<ActivityTimelineView> {
               final selectedType = controller.selectedTypeFilter.value;
               return ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 itemCount: _activityTypes.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
@@ -129,7 +129,7 @@ class _ActivityTimelineViewState extends State<ActivityTimelineView> {
               }
 
               return ListView.builder(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                padding: const EdgeInsets.fromLTRB(6, 8, 6, 20),
                 itemCount: controller.timelineItems.length,
                 itemBuilder: (ctx, index) {
                   final item = controller.timelineItems[index];

@@ -5,13 +5,13 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_card.dart';
 import '../../../core/widgets/custom_dropdown.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/tire_set_model.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/tire_controller.dart';
 
 class AddTireRotationView extends StatefulWidget {
@@ -49,10 +49,11 @@ class _AddTireRotationViewState extends State<AddTireRotationView> {
       _selectedVehicleId = set.vehicleId;
       _selectedTireSetId = set.id;
     } else {
-      _selectedVehicleId = _controller.activeVehicles.isNotEmpty
-          ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ??
-              _controller.activeVehicles.first.id)
-          : '';
+      _selectedVehicleId = resolveDefaultVehicleId(
+            _controller.activeVehicles,
+            controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+          ) ??
+          '';
       final setsForV = _controller.tireSets.where((s) => s.vehicleId == _selectedVehicleId).toList();
       _selectedTireSetId = setsForV.isNotEmpty ? setsForV.first.id : null;
     }
@@ -61,7 +62,7 @@ class _AddTireRotationViewState extends State<AddTireRotationView> {
     _odoController = TextEditingController();
     _selectedPattern = AppConstants.tireRotationPatterns.first;
     _shopController = TextEditingController();
-    _costController = TextEditingController(text: '0.00');
+    _costController = TextEditingController();
     _notesController = TextEditingController();
 
     _prefillOdometer();
@@ -95,42 +96,25 @@ class _AddTireRotationViewState extends State<AddTireRotationView> {
         child: Obx(() {
           final vehicles = _controller.activeVehicles;
           if (_selectedVehicleId.isEmpty && vehicles.isNotEmpty) {
-            _selectedVehicleId =
-                vehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? vehicles.first.id;
+            _selectedVehicleId = resolveDefaultVehicleId(
+                  vehicles,
+                  controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+                ) ??
+                vehicles.first.id;
+            _prefillOdometer();
           }
           final availableSets =
               _controller.tireSets.where((s) => s.vehicleId == _selectedVehicleId).toList();
+          final now = DateTime.now();
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 36),
             children: [
-              if (vehicles.isEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.info_outline_rounded, color: AppColors.warning),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          'No active vehicles found. Add a vehicle first.',
-                          style: TextStyle(fontSize: 12.5),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => Get.toNamed(AppRoutes.addVehicle),
-                        child: const Text('Add Vehicle'),
-                      ),
-                    ],
-                  ),
+              if (vehicles.isEmpty)
+                EmptyVehicleBanner(
+                  message: 'No active vehicles found. Add a vehicle first.',
+                  onVehicleAdded: () => _controller.loadVehicles(),
                 ),
-              ],
 
               FormSectionCard(
                 title: 'Vehicle & Tire Set',
@@ -194,44 +178,34 @@ class _AddTireRotationViewState extends State<AddTireRotationView> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Rotation Date',
-                          isRequired: true,
-                          controller: _dateController,
-                          readOnly: true,
-                          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: _rotationDate,
-                              firstDate: DateTime(2000),
-                              lastDate: DateTime.now().add(const Duration(days: 30)),
-                            );
-                            if (picked != null && mounted) {
-                              setState(() {
-                                _rotationDate = picked;
-                                _dateController.text = AppFormatters.date(picked);
-                              });
-                            }
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Odometer (${AppFormatters.distanceUnit})',
-                          isRequired: true,
-                          hint: 'e.g. 50000',
-                          controller: _odoController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          validator: (val) =>
-                              AppValidators.positiveNumber(val, 'Odometer', allowZero: false),
-                        ),
-                      ),
+                  SmartDateField(
+                    label: 'Rotation Date',
+                    value: _rotationDate,
+                    firstDate: DateTime(2000),
+                    lastDate: now.add(const Duration(days: 30)),
+                    isRequired: true,
+                    quickDates: [
+                      (label: 'Today', date: now),
+                      (label: 'Yesterday', date: now.subtract(const Duration(days: 1))),
                     ],
+                    onChanged: (picked) {
+                      if (picked != null) {
+                        setState(() {
+                          _rotationDate = picked;
+                          _dateController.text = AppFormatters.date(picked);
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  CustomTextField(
+                    label: 'Odometer (${AppFormatters.distanceUnit})',
+                    isRequired: true,
+                    hint: 'e.g. 50000',
+                    controller: _odoController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    validator: (val) =>
+                        AppValidators.positiveNumber(val, 'Odometer', allowZero: false),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -239,17 +213,19 @@ class _AddTireRotationViewState extends State<AddTireRotationView> {
                       Expanded(
                         child: CustomTextField(
                           label: 'Service Shop',
-                          hint: 'e.g. Local Tire Shop',
+                          hint: 'e.g. Local Tire Shop, Service Center',
                           controller: _shopController,
+                          onChanged: (_) => setState(() {}),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: CustomTextField(
                           label: 'Rotation Cost',
-                          hint: '0.00',
+                          hint: '0.00 (Free)',
                           controller: _costController,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          onChanged: (_) => setState(() {}),
                           prefixIcon: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
                             child: Text(
@@ -258,6 +234,26 @@ class _AddTireRotationViewState extends State<AddTireRotationView> {
                             ),
                           ),
                         ),
+                      ),
+                    ],
+                  ),
+                  QuickSuggestionChips(
+                    options: [
+                      for (final shop in ['Local Tire Shop', 'Service Center', 'Dealership', 'Self / DIY'])
+                        QuickChipOption(
+                          label: shop,
+                          selected: _shopController.text.trim().toLowerCase() == shop.toLowerCase(),
+                          onTap: () => setState(() => _shopController.text = shop),
+                        ),
+                      QuickChipOption(
+                        label: '${AppFormatters.currencySymbol}0',
+                        selected: _costController.text.trim() == '0',
+                        onTap: () => setState(() => _costController.text = '0'),
+                      ),
+                      QuickChipOption(
+                        label: '${AppFormatters.currencySymbol}25',
+                        selected: _costController.text.trim() == '25',
+                        onTap: () => setState(() => _costController.text = '25'),
                       ),
                     ],
                   ),

@@ -101,7 +101,7 @@ class _ReminderListViewState extends State<ReminderListView> with SingleTickerPr
               final selectedPriority = controller.selectedPriorityFilter.value;
               return ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 itemCount: priorities.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (_, idx) {
@@ -158,7 +158,7 @@ class _ReminderListViewState extends State<ReminderListView> with SingleTickerPr
               }
 
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 92),
+                padding: const EdgeInsets.fromLTRB(6, 8, 6, 92),
                 itemCount: controller.reminders.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (ctx, index) {
@@ -221,8 +221,8 @@ class _ReminderListViewState extends State<ReminderListView> with SingleTickerPr
           builder: (ctx, setModalState) {
             return Padding(
               padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
+                left: 6,
+                right: 6,
                 top: 4,
                 bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
               ),
@@ -421,7 +421,7 @@ class _ReminderListViewState extends State<ReminderListView> with SingleTickerPr
       builder: (ctx) {
         final iconColor = AppColors.adaptivePrimaryIcon(ctx);
         return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 22),
+          padding: const EdgeInsets.fromLTRB(6, 4, 6, 22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

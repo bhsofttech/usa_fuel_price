@@ -39,7 +39,7 @@ class _AnalyticsHubViewState extends State<AnalyticsHubView> with SingleTickerPr
         title: const Text('Mileage, Fuel & Usage'),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 6),
             child: PopupMenuButton<String>(
               tooltip: 'Export Report',
               onSelected: (type) async {
@@ -76,7 +76,7 @@ class _AnalyticsHubViewState extends State<AnalyticsHubView> with SingleTickerPr
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+            padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
             child: Obx(() {
               return Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -139,7 +139,7 @@ class _AnalyticsHubViewState extends State<AnalyticsHubView> with SingleTickerPr
                           message: 'Log full-tank fill-ups to calculate fuel economy trends and efficiency metrics.',
                         )
                       : ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                          padding: const EdgeInsets.fromLTRB(6, 8, 6, 28),
                           children: [
                             HeroBannerCard(
                               title: 'Average Economy',
@@ -290,7 +290,7 @@ class _AnalyticsHubViewState extends State<AnalyticsHubView> with SingleTickerPr
                           message: 'Log trips, fuel fill-ups, or expenses to see cost efficiency per distance.',
                         )
                       : ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                          padding: const EdgeInsets.fromLTRB(6, 8, 6, 28),
                           children: [
                             HeroBannerCard(
                               title: 'Total Ownership Cost',
@@ -358,7 +358,7 @@ class _AnalyticsHubViewState extends State<AnalyticsHubView> with SingleTickerPr
                           message: 'Add active vehicles to compare fuel efficiency, distance, and operating costs.',
                         )
                       : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                          padding: const EdgeInsets.fromLTRB(6, 8, 6, 28),
                           itemCount: controller.vehicleComparison.length,
                           separatorBuilder: (_, _) => const SizedBox(height: 12),
                           itemBuilder: (ctx, idx) {

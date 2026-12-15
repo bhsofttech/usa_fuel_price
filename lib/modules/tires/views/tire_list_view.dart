@@ -129,7 +129,7 @@ class _TireListViewState extends State<TireListView> with SingleTickerProviderSt
       }
 
       return ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
         itemCount: controller.tireSets.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (ctx, index) {
@@ -179,7 +179,7 @@ class _TireListViewState extends State<TireListView> with SingleTickerProviderSt
       }
 
       return ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
         itemCount: list.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (ctx, index) {
@@ -298,7 +298,7 @@ class _TireListViewState extends State<TireListView> with SingleTickerProviderSt
       }
 
       return ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
         itemCount: list.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (ctx, index) {
@@ -382,7 +382,7 @@ class _TireListViewState extends State<TireListView> with SingleTickerProviderSt
       ),
       builder: (ctx) {
         return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          padding: const EdgeInsets.fromLTRB(6, 4, 6, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

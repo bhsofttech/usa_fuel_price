@@ -87,7 +87,7 @@ class _ExpenseDetailViewState extends State<ExpenseDetailView> {
           ],
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
+          padding: const EdgeInsets.fromLTRB(6, 10, 6, 36),
           children: [
             HeroBannerCard(
               title: exp.title,

@@ -129,7 +129,7 @@ class _LoanLeaseListViewState extends State<LoanLeaseListView> with SingleTicker
                     );
                   }
                   return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                    padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                     itemCount: controller.loans.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (ctx, idx) {
@@ -237,7 +237,7 @@ class _LoanLeaseListViewState extends State<LoanLeaseListView> with SingleTicker
                     );
                   }
                   return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                    padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                     itemCount: controller.leases.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (ctx, idx) {

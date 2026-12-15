@@ -37,7 +37,7 @@ class RepeatedRepairsView extends StatelessWidget {
         }
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 36),
           children: [
             Container(
               padding: const EdgeInsets.all(16),

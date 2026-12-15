@@ -4,13 +4,13 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_card.dart';
 import '../../../core/widgets/custom_dropdown.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/tire_set_model.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/tire_controller.dart';
 
 class AddTireReplacementView extends StatefulWidget {
@@ -57,28 +57,31 @@ class _AddTireReplacementViewState extends State<AddTireReplacementView> {
     final oldSet =
         widget.oldTireSet ?? (Get.arguments is TireSetModel ? Get.arguments as TireSetModel : null);
 
+    TireSetModel? matchedOld = oldSet;
     if (oldSet != null) {
       _selectedVehicleId = oldSet.vehicleId;
       _selectedOldSetId = oldSet.id;
     } else {
-      _selectedVehicleId = _controller.activeVehicles.isNotEmpty
-          ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ??
-              _controller.activeVehicles.first.id)
-          : '';
+      _selectedVehicleId = resolveDefaultVehicleId(
+            _controller.activeVehicles,
+            controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+          ) ??
+          '';
       final setsForV = _controller.tireSets
           .where((s) => s.vehicleId == _selectedVehicleId && s.status == 'Installed')
           .toList();
-      _selectedOldSetId = setsForV.isNotEmpty ? setsForV.first.id : null;
+      matchedOld = setsForV.isNotEmpty ? setsForV.first : null;
+      _selectedOldSetId = matchedOld?.id;
     }
 
     _dateController = TextEditingController(text: AppFormatters.date(_replacementDate));
     _odoController = TextEditingController();
     _brandController = TextEditingController();
     _modelController = TextEditingController();
-    _sizeController = TextEditingController(text: oldSet?.tireSize ?? '');
+    _sizeController = TextEditingController(text: matchedOld?.tireSize ?? '');
     _quantityController = TextEditingController(text: '4');
     _tirePriceController = TextEditingController();
-    _installCostController = TextEditingController(text: '0.00');
+    _installCostController = TextEditingController();
     _vendorController = TextEditingController();
     _warrantyController = TextEditingController();
     _notesController = TextEditingController();
@@ -120,43 +123,26 @@ class _AddTireReplacementViewState extends State<AddTireReplacementView> {
         child: Obx(() {
           final vehicles = _controller.activeVehicles;
           if (_selectedVehicleId.isEmpty && vehicles.isNotEmpty) {
-            _selectedVehicleId =
-                vehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? vehicles.first.id;
+            _selectedVehicleId = resolveDefaultVehicleId(
+                  vehicles,
+                  controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+                ) ??
+                vehicles.first.id;
+            _prefillOdometer();
           }
           final oldSets = _controller.tireSets
               .where((s) => s.vehicleId == _selectedVehicleId && s.status != 'Retired')
               .toList();
+          final now = DateTime.now();
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 36),
             children: [
-              if (vehicles.isEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.info_outline_rounded, color: AppColors.warning),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          'No active vehicles found. Add a vehicle first.',
-                          style: TextStyle(fontSize: 12.5),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => Get.toNamed(AppRoutes.addVehicle),
-                        child: const Text('Add Vehicle'),
-                      ),
-                    ],
-                  ),
+              if (vehicles.isEmpty)
+                EmptyVehicleBanner(
+                  message: 'No active vehicles found. Add a vehicle first.',
+                  onVehicleAdded: () => _controller.loadVehicles(),
                 ),
-              ],
 
               FormSectionCard(
                 title: 'Vehicle & Replaced Tires',
@@ -236,8 +222,9 @@ class _AddTireReplacementViewState extends State<AddTireReplacementView> {
                         child: CustomTextField(
                           label: 'New Brand',
                           isRequired: true,
-                          hint: 'e.g. Tire Brand',
+                          hint: 'e.g. OEM Tires, All-Season Brand',
                           controller: _brandController,
+                          onChanged: (_) => setState(() {}),
                           validator: (val) => AppValidators.required(val, 'Brand'),
                         ),
                       ),
@@ -252,6 +239,18 @@ class _AddTireReplacementViewState extends State<AddTireReplacementView> {
                         ),
                       ),
                     ],
+                  ),
+                  QuickSuggestionChips(
+                    options: ['OEM', 'All-Season', 'Touring', 'Performance', 'All-Terrain']
+                        .map(
+                          (b) => QuickChipOption(
+                            label: b,
+                            selected:
+                                _brandController.text.trim().toLowerCase() == b.toLowerCase(),
+                            onTap: () => setState(() => _brandController.text = b),
+                          ),
+                        )
+                        .toList(),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -276,44 +275,34 @@ class _AddTireReplacementViewState extends State<AddTireReplacementView> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Replacement Date',
-                          isRequired: true,
-                          controller: _dateController,
-                          readOnly: true,
-                          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: _replacementDate,
-                              firstDate: DateTime(2000),
-                              lastDate: DateTime.now().add(const Duration(days: 30)),
-                            );
-                            if (picked != null && mounted) {
-                              setState(() {
-                                _replacementDate = picked;
-                                _dateController.text = AppFormatters.date(picked);
-                              });
-                            }
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Odometer (${AppFormatters.distanceUnit})',
-                          isRequired: true,
-                          hint: 'e.g. 52000',
-                          controller: _odoController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          validator: (val) =>
-                              AppValidators.positiveNumber(val, 'Odometer', allowZero: false),
-                        ),
-                      ),
+                  SmartDateField(
+                    label: 'Replacement Date',
+                    value: _replacementDate,
+                    firstDate: DateTime(2000),
+                    lastDate: now.add(const Duration(days: 30)),
+                    isRequired: true,
+                    quickDates: [
+                      (label: 'Today', date: now),
+                      (label: 'Yesterday', date: now.subtract(const Duration(days: 1))),
                     ],
+                    onChanged: (picked) {
+                      if (picked != null) {
+                        setState(() {
+                          _replacementDate = picked;
+                          _dateController.text = AppFormatters.date(picked);
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  CustomTextField(
+                    label: 'Odometer (${AppFormatters.distanceUnit})',
+                    isRequired: true,
+                    hint: 'e.g. 52000',
+                    controller: _odoController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    validator: (val) =>
+                        AppValidators.positiveNumber(val, 'Odometer', allowZero: false),
                   ),
                 ],
               ),
@@ -330,13 +319,13 @@ class _AddTireReplacementViewState extends State<AddTireReplacementView> {
                       Expanded(
                         child: CustomTextField(
                           label: 'Tires Price',
-                          isRequired: true,
                           hint: '0.00',
                           controller: _tirePriceController,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           onChanged: (_) => setState(() {}),
-                          validator: (val) =>
-                              AppValidators.positiveNumber(val, 'Tires price', allowZero: true),
+                          validator: (val) => (val == null || val.trim().isEmpty)
+                              ? null
+                              : AppValidators.positiveNumber(val, 'Tires price', allowZero: true),
                           prefixIcon: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
                             child: Text(

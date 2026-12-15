@@ -6,6 +6,7 @@ import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_dropdown.dart';
@@ -14,7 +15,6 @@ import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/parking_model.dart';
 import '../../../data/models/payment_method_model.dart';
 import '../../../data/repositories/payment_method_repository.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/parking_controller.dart';
 
 class AddEditParkingView extends StatefulWidget {
@@ -60,9 +60,11 @@ class _AddEditParkingViewState extends State<AddEditParkingView> {
     final s = _editRec;
 
     _vehicleId = s?.vehicleId ??
-        (_controller.activeVehicles.isNotEmpty
-            ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? _controller.activeVehicles.first.id)
-            : '');
+        (resolveDefaultVehicleId(
+              _controller.activeVehicles,
+              controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+            ) ??
+            '');
     _locCtrl = TextEditingController(text: s?.locationName ?? '');
     _addrCtrl = TextEditingController(text: s?.address ?? '');
     _parkingType = s?.parkingType ?? AppConstants.parkingTypes.first;
@@ -72,7 +74,7 @@ class _AddEditParkingViewState extends State<AddEditParkingView> {
     _endDateCtrl = TextEditingController(text: s?.endDate ?? AppFormatters.dateToIso(now));
     _endTimeCtrl = TextEditingController(text: s?.endTime ?? '');
     _durCtrl = TextEditingController(text: (s?.durationMinutes ?? 60).toString());
-    _costCtrl = TextEditingController(text: s != null ? s.cost.toStringAsFixed(2) : '0.00');
+    _costCtrl = TextEditingController(text: s != null && s.cost > 0 ? s.cost.toStringAsFixed(2) : '');
     _refCtrl = TextEditingController(text: s?.referenceNumber ?? '');
     _notesCtrl = TextEditingController(text: s?.notes ?? '');
     _status = s?.status ?? 'Completed';
@@ -112,19 +114,16 @@ class _AddEditParkingViewState extends State<AddEditParkingView> {
     super.dispose();
   }
 
-  Future<void> _pickDate(TextEditingController ctrl) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.tryParse(ctrl.text) ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2050),
-    );
-    if (picked != null) {
-      setState(() {
-        ctrl.text = AppFormatters.dateToIso(picked);
-        _recalcDuration();
-      });
-    }
+  void _applyDurationMinutes(int minutes) {
+    final start = DateTime.tryParse('${_startDateCtrl.text.trim()} ${_startTimeCtrl.text.trim()}:00') ??
+        DateTime.now();
+    final end = start.add(Duration(minutes: minutes));
+    setState(() {
+      _durCtrl.text = minutes.toString();
+      _endDateCtrl.text = AppFormatters.dateToIso(end);
+      _endTimeCtrl.text =
+          '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}';
+    });
   }
 
   Future<void> _pickTime(TextEditingController ctrl) async {
@@ -206,42 +205,28 @@ class _AddEditParkingViewState extends State<AddEditParkingView> {
             ...vehicles,
             ..._controller.allVehicles.where((v) => v.id == _vehicleId),
           ];
+    final hasExtras = isEdit ||
+        _addrCtrl.text.isNotEmpty ||
+        _refCtrl.text.isNotEmpty ||
+        _receiptPath != null ||
+        _notesCtrl.text.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? 'Edit Parking Session' : 'Add Parking Session')),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
           children: [
             if (dropdownVehicles.isEmpty)
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveTintBg(context, AppColors.warningLight, AppColors.warning),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.directions_car_outlined, color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Add an active vehicle first to log a parking session.', style: TextStyle(fontSize: 13)),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await Get.toNamed(AppRoutes.addVehicle);
-                        await _controller.loadVehicles();
-                        if (mounted && _controller.activeVehicles.isNotEmpty) {
-                          setState(() => _vehicleId = _controller.activeVehicles.first.id);
-                        }
-                      },
-                      child: const Text('Add Vehicle'),
-                    ),
-                  ],
-                ),
+              EmptyVehicleBanner(
+                message: 'Add an active vehicle first to log a parking session.',
+                onVehicleAdded: () async {
+                  await _controller.loadVehicles();
+                  if (mounted && _controller.activeVehicles.isNotEmpty) {
+                    setState(() => _vehicleId = _controller.activeVehicles.first.id);
+                  }
+                },
               ),
             FormSectionCard(
               title: 'Parking Session Details',
@@ -260,27 +245,31 @@ class _AddEditParkingViewState extends State<AddEditParkingView> {
                     },
                   ),
                 ],
-                if (_controller.locations.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    decoration: const InputDecoration(labelText: 'Pick Saved Location (Optional)'),
-                    items: _controller.locations.map((l) => DropdownMenuItem(value: l.id, child: Text(l.locationName))).toList(),
-                    onChanged: (id) {
-                      final loc = _controller.locations.firstWhereOrNull((l) => l.id == id);
-                      if (loc != null) {
-                        setState(() {
+                if (_controller.locations.isNotEmpty)
+                  QuickSuggestionChips(
+                    caption: 'Saved Parking Locations',
+                    options: _controller.locations.take(6).map((loc) {
+                      return QuickChipOption(
+                        label: loc.locationName,
+                        selected: _locCtrl.text.trim().toLowerCase() ==
+                            loc.locationName.toLowerCase(),
+                        onTap: () => setState(() {
                           _locCtrl.text = loc.locationName;
                           _addrCtrl.text = loc.address ?? '';
                           _parkingType = loc.parkingType;
-                        });
-                      }
-                    },
+                        }),
+                      );
+                    }).toList(),
                   ),
-                ],
                 const SizedBox(height: 12),
-                CustomTextField(label: 'Location Name *', controller: _locCtrl, validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
-                const SizedBox(height: 12),
-                CustomTextField(label: 'Address (Optional)', controller: _addrCtrl),
+                CustomTextField(
+                  label: 'Location Name',
+                  isRequired: true,
+                  hint: 'e.g. Downtown Garage, Meter #14',
+                  controller: _locCtrl,
+                  onChanged: (_) => setState(() {}),
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -314,11 +303,13 @@ class _AddEditParkingViewState extends State<AddEditParkingView> {
                 Row(
                   children: [
                     Expanded(
-                      child: CustomTextField(
-                        label: 'Start Date *',
-                        controller: _startDateCtrl,
-                        readOnly: true,
-                        onTap: () => _pickDate(_startDateCtrl),
+                      child: SmartDateField(
+                        label: 'Start Date',
+                        isoController: _startDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2050),
+                        isRequired: true,
+                        onChanged: (_) => _recalcDuration(),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -333,21 +324,33 @@ class _AddEditParkingViewState extends State<AddEditParkingView> {
                   ],
                 ),
                 if (_status == 'Completed') ...[
+                  QuickSuggestionChips(
+                    caption: 'Quick Duration',
+                    options: [
+                      (label: '30m', min: 30),
+                      (label: '1h', min: 60),
+                      (label: '2h', min: 120),
+                      (label: '4h', min: 240),
+                      (label: 'All Day (8h)', min: 480),
+                    ].map((d) {
+                      return QuickChipOption(
+                        label: d.label,
+                        selected: _durCtrl.text.trim() == d.min.toString(),
+                        onTap: () => _applyDurationMinutes(d.min),
+                      );
+                    }).toList(),
+                  ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
-                        child: CustomTextField(
+                        child: SmartDateField(
                           label: 'End Date',
-                          controller: _endDateCtrl,
-                          readOnly: true,
-                          suffixIcon: _endDateCtrl.text.isNotEmpty
-                              ? IconButton(
-                                  icon: const Icon(Icons.clear_rounded, size: 18),
-                                  onPressed: () => setState(() => _endDateCtrl.clear()),
-                                )
-                              : null,
-                          onTap: () => _pickDate(_endDateCtrl),
+                          isoController: _endDateCtrl,
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime(2050),
+                          allowClear: true,
+                          onChanged: (_) => _recalcDuration(),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -382,6 +385,7 @@ class _AddEditParkingViewState extends State<AddEditParkingView> {
                       Expanded(
                         child: CustomTextField(
                           label: 'Parking Cost (${AppFormatters.currencySymbol})',
+                          hint: '0.00',
                           controller: _costCtrl,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           validator: (v) => AppValidators.optionalPositiveNumber(v, 'Cost'),
@@ -414,12 +418,23 @@ class _AddEditParkingViewState extends State<AddEditParkingView> {
                     onChanged: (v) => setState(() => _recordAsExpense = v),
                   ),
                 ],
-                const SizedBox(height: 10),
-                CustomTextField(label: 'Reference # (Opt)', controller: _refCtrl),
+              ],
+            ),
+            const SizedBox(height: 14),
+            OptionalFormSection(
+              title: 'Address, Reference & Receipt (Optional)',
+              subtitle: 'Street address, ticket #, receipt photo & notes',
+              icon: Icons.tune_rounded,
+              iconColor: AppColors.accent,
+              initiallyExpanded: hasExtras,
+              children: [
+                CustomTextField(label: 'Address', controller: _addrCtrl),
+                const SizedBox(height: 12),
+                CustomTextField(label: 'Reference # / Spot #', controller: _refCtrl),
                 const SizedBox(height: 12),
                 AttachmentPickerWidget(label: 'Parking Receipt', filePath: _receiptPath, prefix: 'park', onChanged: (p) => setState(() => _receiptPath = p)),
                 const SizedBox(height: 12),
-                CustomTextField(label: 'Notes (Opt)', controller: _notesCtrl, maxLines: 2),
+                CustomTextField(label: 'Notes', controller: _notesCtrl, maxLines: 2),
               ],
             ),
             const SizedBox(height: 20),

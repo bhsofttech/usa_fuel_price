@@ -6,6 +6,7 @@ import 'package:usa_gas_price/routes/app_routes.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
 import '../../../core/widgets/custom_card.dart';
 import '../../../core/widgets/empty_state_widget.dart';
@@ -153,7 +154,7 @@ class _VehicleDetailViewState extends State<VehicleDetailView> {
           ],
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
+          padding: const EdgeInsets.fromLTRB(6, 10, 6, 36),
           children: [
             // Vehicle Hero Card
             Container(
@@ -503,7 +504,10 @@ class _VehicleDetailViewState extends State<VehicleDetailView> {
                         ),
                       ),
                       InkWell(
-                        onTap: () => Get.toNamed(AppRoutes.activityTimeline),
+                        onTap: () => openRouteWithVehicleContext(
+                          AppRoutes.activityTimeline,
+                          vehicleId: widget.vehicleId,
+                        ),
                         borderRadius: BorderRadius.circular(20),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -753,56 +757,63 @@ class _VehicleDetailViewState extends State<VehicleDetailView> {
     });
   }
 
+  Future<void> _openToolRoute(String route) async {
+    await openRouteWithVehicleContext(route, vehicleId: widget.vehicleId);
+    if (mounted) {
+      Get.find<VehicleController>().loadVehicleDetails(widget.vehicleId);
+    }
+  }
+
   List<Widget> _buildToolChipsForSegment(BuildContext context) {
     if (_toolsCategory == 0) {
       return [
         _buildCareChip('Services', Icons.build_circle_rounded, AppColors.maintenance,
-            () => Get.toNamed(AppRoutes.maintenanceList)),
+            () => _openToolRoute(AppRoutes.maintenanceList)),
         _buildCareChip('Reminders', Icons.notifications_active_rounded, AppColors.warning,
-            () => Get.toNamed(AppRoutes.reminderList)),
+            () => _openToolRoute(AppRoutes.reminderList)),
         _buildCareChip('Repairs', Icons.handyman_rounded, AppColors.danger,
-            () => Get.toNamed(AppRoutes.repairList)),
+            () => _openToolRoute(AppRoutes.repairList)),
         _buildCareChip('Tires', Icons.tire_repair_rounded, AppColors.fuel,
-            () => Get.toNamed(AppRoutes.tireList)),
+            () => _openToolRoute(AppRoutes.tireList)),
         _buildCareChip('Battery', Icons.battery_charging_full_rounded, const Color(0xFFEAB308),
-            () => Get.toNamed(AppRoutes.batteryList)),
+            () => _openToolRoute(AppRoutes.batteryList)),
         _buildCareChip('Checklists', Icons.fact_check_rounded, AppColors.success,
-            () => Get.toNamed(AppRoutes.checklistList)),
+            () => _openToolRoute(AppRoutes.checklistList)),
         _buildCareChip('Notes', Icons.note_alt_rounded, AppColors.insurance,
-            () => Get.toNamed(AppRoutes.noteList)),
+            () => _openToolRoute(AppRoutes.noteList)),
       ];
     }
     if (_toolsCategory == 1) {
       return [
         _buildCareChip('Insurance', Icons.verified_user_rounded, AppColors.insurance,
-            () => Get.toNamed(AppRoutes.insuranceList)),
+            () => _openToolRoute(AppRoutes.insuranceList)),
         _buildCareChip('Reg & Docs', Icons.folder_copy_rounded, AppColors.info,
-            () => Get.toNamed(AppRoutes.regDocList)),
+            () => _openToolRoute(AppRoutes.regDocList)),
         _buildCareChip('Loan & Lease', Icons.account_balance_rounded, AppColors.tax,
-            () => Get.toNamed(AppRoutes.loanLeaseList)),
+            () => _openToolRoute(AppRoutes.loanLeaseList)),
         _buildCareChip('Warranties', Icons.gpp_good_rounded, AppColors.success,
-            () => Get.toNamed(AppRoutes.warrantyList)),
+            () => _openToolRoute(AppRoutes.warrantyList)),
         _buildCareChip('Inspections', Icons.verified_rounded, AppColors.warning,
-            () => Get.toNamed(AppRoutes.officialInspectionList)),
+            () => _openToolRoute(AppRoutes.officialInspectionList)),
         _buildCareChip('Parts', Icons.settings_input_component_rounded, AppColors.accent,
-            () => Get.toNamed(AppRoutes.partList)),
+            () => _openToolRoute(AppRoutes.partList)),
         _buildCareChip('Emergency', Icons.emergency_rounded, AppColors.error,
-            () => Get.toNamed(AppRoutes.emergencyHub)),
+            () => _openToolRoute(AppRoutes.emergencyHub)),
       ];
     }
     return [
       _buildCareChip('Trips', Icons.route_rounded, AppColors.info,
-          () => Get.toNamed(AppRoutes.tripList)),
+          () => _openToolRoute(AppRoutes.tripList)),
       _buildCareChip('Parking', Icons.local_parking_rounded, AppColors.accent,
-          () => Get.toNamed(AppRoutes.parkingList)),
+          () => _openToolRoute(AppRoutes.parkingList)),
       _buildCareChip('Analytics', Icons.analytics_rounded, AppColors.fuel,
-          () => Get.toNamed(AppRoutes.analyticsHub)),
+          () => _openToolRoute(AppRoutes.analyticsHub)),
       _buildCareChip('Valuation', Icons.trending_up_rounded, AppColors.success,
-          () => Get.toNamed(AppRoutes.valuationResale)),
+          () => _openToolRoute(AppRoutes.valuationResale)),
       _buildCareChip('Budgets', Icons.pie_chart_rounded, AppColors.warning,
-          () => Get.toNamed(AppRoutes.budgetList)),
+          () => _openToolRoute(AppRoutes.budgetList)),
       _buildCareChip('Financials', Icons.assessment_rounded, AppColors.accent,
-          () => Get.toNamed(AppRoutes.financialAnalytics)),
+          () => _openToolRoute(AppRoutes.financialAnalytics)),
     ];
   }
 

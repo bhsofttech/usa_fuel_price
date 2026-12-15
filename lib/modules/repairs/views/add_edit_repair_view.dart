@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_card.dart';
@@ -15,7 +16,6 @@ import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/payment_method_model.dart';
 import '../../../data/models/repair_record_model.dart';
 import '../../../data/repositories/payment_method_repository.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/repair_controller.dart';
 
 class AddEditRepairView extends StatefulWidget {
@@ -44,6 +44,7 @@ class _AddEditRepairViewState extends State<AddEditRepairView> {
   late TextEditingController _laborCostController;
   late TextEditingController _partsCostController;
   late TextEditingController _additionalCostController;
+  late TextEditingController _totalCostController;
   late TextEditingController _warrantyController;
   late TextEditingController _notesController;
 
@@ -56,8 +57,12 @@ class _AddEditRepairViewState extends State<AddEditRepairView> {
   List<PaymentMethodModel> _paymentMethods = [];
   bool _isSaving = false;
   bool _expandOptional = false;
+  bool _expandCostBreakdown = false;
+  bool _titleManuallyEdited = false;
 
-  double get _totalCost {
+  double get _totalCost => double.tryParse(_totalCostController.text.trim()) ?? _breakdownSum;
+
+  double get _breakdownSum {
     final labor = double.tryParse(_laborCostController.text.trim()) ?? 0.0;
     final parts = double.tryParse(_partsCostController.text.trim()) ?? 0.0;
     final addl = double.tryParse(_additionalCostController.text.trim()) ?? 0.0;
@@ -69,6 +74,7 @@ class _AddEditRepairViewState extends State<AddEditRepairView> {
     super.initState();
     final rec = widget.record ??
         (Get.arguments is RepairRecordModel ? Get.arguments as RepairRecordModel : null);
+    _titleManuallyEdited = rec != null;
     _loadPaymentMethods(isEditing: rec != null);
 
     if (rec != null) {
@@ -91,6 +97,9 @@ class _AddEditRepairViewState extends State<AddEditRepairView> {
       _additionalCostController = TextEditingController(
         text: rec.additionalCost > 0 ? rec.additionalCost.toStringAsFixed(2) : '',
       );
+      _totalCostController = TextEditingController(
+        text: rec.totalCost > 0 ? rec.totalCost.toStringAsFixed(2) : '',
+      );
       _warrantyController = TextEditingController(text: rec.warrantyDetails ?? '');
       _notesController = TextEditingController(text: rec.notes ?? '');
       _repairStatus = rec.repairStatus;
@@ -98,18 +107,20 @@ class _AddEditRepairViewState extends State<AddEditRepairView> {
       _selectedPaymentMethodName = rec.paymentMethodName;
       _receiptPath = rec.receiptPath;
       _recordAsExpense = rec.expenseId != null;
+      _expandCostBreakdown = rec.laborCost > 0 && rec.partsCost > 0;
       _expandOptional = (rec.mechanicName?.isNotEmpty ?? false) ||
           (rec.partsReplaced?.isNotEmpty ?? false) ||
           (rec.warrantyDetails?.isNotEmpty ?? false) ||
           rec.receiptPath != null ||
           (rec.notes?.isNotEmpty ?? false);
     } else {
-      _selectedVehicleId = _controller.activeVehicles.isNotEmpty
-          ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ??
-              _controller.activeVehicles.first.id)
-          : '';
-      _titleController = TextEditingController();
+      _selectedVehicleId = resolveDefaultVehicleId(
+            _controller.activeVehicles,
+            controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+          ) ??
+          '';
       _selectedCategory = AppConstants.repairCategoryNames.first;
+      _titleController = TextEditingController(text: _selectedCategory);
       _dateController = TextEditingController(text: AppFormatters.date(_selectedDate));
       _odoController = TextEditingController();
       _shopController = TextEditingController();
@@ -119,6 +130,7 @@ class _AddEditRepairViewState extends State<AddEditRepairView> {
       _laborCostController = TextEditingController();
       _partsCostController = TextEditingController();
       _additionalCostController = TextEditingController();
+      _totalCostController = TextEditingController();
       _warrantyController = TextEditingController();
       _notesController = TextEditingController();
       _prefillOdometer();
@@ -158,9 +170,16 @@ class _AddEditRepairViewState extends State<AddEditRepairView> {
     _laborCostController.dispose();
     _partsCostController.dispose();
     _additionalCostController.dispose();
+    _totalCostController.dispose();
     _warrantyController.dispose();
     _notesController.dispose();
     super.dispose();
+  }
+
+  void _syncTotalFromBreakdown() {
+    final sum = _breakdownSum;
+    _totalCostController.text = sum > 0 ? sum.toStringAsFixed(2) : '';
+    setState(() {});
   }
 
   @override
@@ -176,44 +195,35 @@ class _AddEditRepairViewState extends State<AddEditRepairView> {
         child: Obx(() {
           final vehicles = _controller.activeVehicles;
           if (_selectedVehicleId.isEmpty && vehicles.isNotEmpty) {
-            _selectedVehicleId =
-                vehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? vehicles.first.id;
+            _selectedVehicleId = resolveDefaultVehicleId(
+                  vehicles,
+                  controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+                ) ??
+                vehicles.first.id;
+            _prefillOdometer();
           }
           final catNames = _controller.categories.map((c) => c.name).toSet().toList();
           if (!catNames.contains(_selectedCategory)) {
             catNames.insert(0, _selectedCategory);
           }
+          final now = DateTime.now();
+          final recentShops = <String>{
+            ..._controller.records
+                .map((r) => r.repairShop.trim())
+                .where((s) => s.isNotEmpty),
+            'Self / DIY',
+            'Dealership',
+            'Independent Shop',
+          }.take(6).toList();
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 36),
             children: [
-              if (vehicles.isEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.info_outline_rounded, color: AppColors.warning),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          'No active vehicles found. Add a vehicle first.',
-                          style: TextStyle(fontSize: 12.5),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => Get.toNamed(AppRoutes.addVehicle),
-                        child: const Text('Add Vehicle'),
-                      ),
-                    ],
-                  ),
+              if (vehicles.isEmpty)
+                EmptyVehicleBanner(
+                  message: 'No active vehicles found. Add a vehicle first.',
+                  onVehicleAdded: () => _controller.loadVehicles(),
                 ),
-              ],
 
               FormSectionCard(
                 title: 'Essential Repair Info',
@@ -238,14 +248,6 @@ class _AddEditRepairViewState extends State<AddEditRepairView> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  CustomTextField(
-                    label: 'Repair Title',
-                    isRequired: true,
-                    hint: 'e.g. Alternator Replacement, Brake Line Fix',
-                    controller: _titleController,
-                    validator: (val) => AppValidators.required(val, 'Repair title'),
-                  ),
-                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
@@ -257,7 +259,14 @@ class _AddEditRepairViewState extends State<AddEditRepairView> {
                               .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                               .toList(),
                           onChanged: (val) {
-                            if (val != null) setState(() => _selectedCategory = val);
+                            if (val != null) {
+                              setState(() {
+                                _selectedCategory = val;
+                                if (!_titleManuallyEdited || _titleController.text.trim().isEmpty) {
+                                  _titleController.text = val;
+                                }
+                              });
+                            }
                           },
                         ),
                       ),
@@ -280,60 +289,71 @@ class _AddEditRepairViewState extends State<AddEditRepairView> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Repair Date',
-                          isRequired: true,
-                          controller: _dateController,
-                          readOnly: true,
-                          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: _selectedDate,
-                              firstDate: DateTime(2000),
-                              lastDate: DateTime.now().add(const Duration(days: 30)),
-                            );
-                            if (picked != null && mounted) {
-                              setState(() {
-                                _selectedDate = picked;
-                                _dateController.text = AppFormatters.date(picked);
-                              });
-                            }
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Odometer',
-                          isRequired: true,
-                          hint: 'e.g. 64200',
-                          controller: _odoController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d*'))],
-                          validator: (val) =>
-                              AppValidators.positiveNumber(val, 'Odometer', allowZero: false),
-                          suffixIcon: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-                            child: Text(
-                              AppFormatters.distanceUnit,
-                              style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextMuted(context)),
-                            ),
-                          ),
-                        ),
-                      ),
+                  CustomTextField(
+                    label: 'Repair Title',
+                    isRequired: true,
+                    hint: 'Auto-fills from category or type custom title',
+                    controller: _titleController,
+                    onChanged: (val) => _titleManuallyEdited = val.trim().isNotEmpty,
+                    validator: (val) => AppValidators.required(val, 'Repair title'),
+                  ),
+                  const SizedBox(height: 12),
+                  SmartDateField(
+                    label: 'Repair Date',
+                    value: _selectedDate,
+                    firstDate: DateTime(2000),
+                    lastDate: now.add(const Duration(days: 30)),
+                    isRequired: true,
+                    quickDates: [
+                      (label: 'Today', date: now),
+                      (label: 'Yesterday', date: now.subtract(const Duration(days: 1))),
                     ],
+                    onChanged: (picked) {
+                      if (picked != null) {
+                        setState(() {
+                          _selectedDate = picked;
+                          _dateController.text = AppFormatters.date(picked);
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  CustomTextField(
+                    label: 'Odometer',
+                    isRequired: true,
+                    hint: 'e.g. 64200',
+                    controller: _odoController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d*'))],
+                    validator: (val) =>
+                        AppValidators.positiveNumber(val, 'Odometer', allowZero: false),
+                    suffixIcon: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+                      child: Text(
+                        AppFormatters.distanceUnit,
+                        style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextMuted(context)),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   CustomTextField(
                     label: 'Repair Shop',
                     isRequired: true,
-                    hint: 'e.g. City Auto Repair',
+                    hint: 'e.g. City Auto Repair, Self / DIY',
                     controller: _shopController,
+                    onChanged: (_) => setState(() {}),
                     validator: (val) => AppValidators.required(val, 'Repair shop'),
+                  ),
+                  QuickSuggestionChips(
+                    options: recentShops
+                        .map(
+                          (s) => QuickChipOption(
+                            label: s,
+                            selected: _shopController.text.trim().toLowerCase() == s.toLowerCase(),
+                            onTap: () => setState(() => _shopController.text = s),
+                          ),
+                        )
+                        .toList(),
                   ),
                 ],
               ),
@@ -341,64 +361,109 @@ class _AddEditRepairViewState extends State<AddEditRepairView> {
 
               FormSectionCard(
                 title: 'Repair Cost',
-                subtitle: 'Total updates automatically: ${Formatters.currency(_totalCost)}',
+                subtitle: 'Enter total directly or expand labor/parts breakdown',
                 icon: Icons.payments_outlined,
                 iconColor: AppColors.danger,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Labor',
-                          hint: '0.00',
-                          controller: _laborCostController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          onChanged: (_) => setState(() {}),
-                          prefixIcon: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-                            child: Text(
-                              AppFormatters.currencySymbol,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                            ),
-                          ),
-                        ),
+                  CustomTextField(
+                    label: 'Total Repair Cost',
+                    hint: '0.00',
+                    controller: _totalCostController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d*'))],
+                    onChanged: (_) => setState(() {}),
+                    validator: (v) => (v == null || v.trim().isEmpty)
+                        ? null
+                        : AppValidators.positiveNumber(v, 'Total cost', allowZero: true),
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                      child: Text(
+                        AppFormatters.currencySymbol,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Parts',
-                          hint: '0.00',
-                          controller: _partsCostController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          onChanged: (_) => setState(() {}),
-                          prefixIcon: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-                            child: Text(
-                              AppFormatters.currencySymbol,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Other',
-                          hint: '0.00',
-                          controller: _additionalCostController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          onChanged: (_) => setState(() {}),
-                          prefixIcon: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-                            child: Text(
-                              AppFormatters.currencySymbol,
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
+                  const SizedBox(height: 6),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => setState(() => _expandCostBreakdown = !_expandCostBreakdown),
+                      icon: Icon(
+                        _expandCostBreakdown
+                            ? Icons.expand_less_rounded
+                            : Icons.expand_more_rounded,
+                        size: 18,
+                      ),
+                      label: Text(
+                        _expandCostBreakdown
+                            ? 'Hide Labor / Parts / Other Breakdown'
+                            : 'Split by Labor, Parts & Other (${Formatters.currency(_totalCost)})',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  ),
+                  if (_expandCostBreakdown) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: CustomTextField(
+                            label: 'Labor',
+                            hint: '0.00',
+                            controller: _laborCostController,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            onChanged: (_) => _syncTotalFromBreakdown(),
+                            prefixIcon: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                              child: Text(
+                                AppFormatters.currencySymbol,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: CustomTextField(
+                            label: 'Parts',
+                            hint: '0.00',
+                            controller: _partsCostController,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            onChanged: (_) => _syncTotalFromBreakdown(),
+                            prefixIcon: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                              child: Text(
+                                AppFormatters.currencySymbol,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: CustomTextField(
+                            label: 'Other',
+                            hint: '0.00',
+                            controller: _additionalCostController,
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            onChanged: (_) => _syncTotalFromBreakdown(),
+                            prefixIcon: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+                              child: Text(
+                                AppFormatters.currencySymbol,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   if (!isEditing) ...[
                     const SizedBox(height: 10),
                     Divider(height: 1, color: AppColors.adaptiveBorderSoft(context)),
@@ -534,6 +599,9 @@ class _AddEditRepairViewState extends State<AddEditRepairView> {
   }
 
   Future<void> _saveRecord() async {
+    if (_titleController.text.trim().isEmpty) {
+      _titleController.text = _selectedCategory;
+    }
     if (!_formKey.currentState!.validate()) return;
     if (_selectedVehicleId.isEmpty) {
       AppFeedback.showWarning('Please add or select a vehicle first.');
@@ -544,7 +612,13 @@ class _AddEditRepairViewState extends State<AddEditRepairView> {
     final odo = double.parse(_odoController.text.trim());
     final labor = double.tryParse(_laborCostController.text.trim()) ?? 0.0;
     final parts = double.tryParse(_partsCostController.text.trim()) ?? 0.0;
-    final addl = double.tryParse(_additionalCostController.text.trim()) ?? 0.0;
+    var addl = double.tryParse(_additionalCostController.text.trim()) ?? 0.0;
+    final enteredTotal = double.tryParse(_totalCostController.text.trim()) ?? 0.0;
+    if (enteredTotal > 0 && labor == 0.0 && parts == 0.0 && addl == 0.0) {
+      addl = enteredTotal;
+    } else if (enteredTotal > 0 && (labor + parts + addl - enteredTotal).abs() > 0.009) {
+      addl = (enteredTotal - labor - parts).clamp(0.0, double.infinity);
+    }
 
     final catObj = _controller.categories.firstWhereOrNull((c) => c.name == _selectedCategory);
     final rec = widget.record ??

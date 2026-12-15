@@ -47,18 +47,15 @@ class AppConstants {
     'Other',
   ];
 
-  // Common US Fuel & EV Charging Networks
+  // Common Fuel & EV Charging Station Types
   static const List<String> usFuelStations = [
-    'Costco',
-    'Shell',
-    'Chevron',
-    'Exxon',
-    'BP',
-    "Sam's Club",
-    'Wawa',
-    "Buc-ee's",
-    'Tesla Supercharger',
-    'Electrify America',
+    'Neighborhood Gas',
+    'Highway Fuel Stop',
+    'Warehouse Club Fuel',
+    'Express Fuel Mart',
+    'Fast EV Charger',
+    'Truck Stop & Fuel',
+    'Independent Station',
   ];
 
   // US States & DC
@@ -659,27 +656,25 @@ class AppConstants {
   static const double irsDefaultMedicalRate = 0.21;
   static const double irsDefaultCharityRate = 0.14;
 
-  // US Valuation Sources
+  // Valuation Sources
   static const List<String> usValuationSources = [
-    'Kelley Blue Book (KBB)',
-    'Edmunds',
-    'Carvana',
-    'CarMax',
-    'J.D. Power / NADA',
-    'Carfax',
+    'Market Guide Value',
+    'Dealer Appraisal',
+    'Online Marketplace',
     'Private Party',
     'Trade-In',
+    'Auction Estimate',
     'Manual Estimate',
   ];
 
-  // US Roadside Assistance Providers
+  // Generic Roadside Assistance Providers
   static const List<String> usRoadsideProviders = [
-    'AAA',
-    'Allstate Motor Club',
-    'GEICO Emergency Road Service',
-    'State Farm Roadside',
-    'Progressive Roadside',
+    'Auto Club Roadside',
+    'Insurance Roadside',
     'Manufacturer Roadside',
+    'Credit Card Roadside',
+    'Independent Towing',
+    'Membership Motor Club',
   ];
 
   static const List<String> tripExpenseCategories = [

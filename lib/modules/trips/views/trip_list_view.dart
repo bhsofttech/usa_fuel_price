@@ -34,7 +34,7 @@ class _TripListViewState extends State<TripListView> {
         title: const Text('Trip Management'),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 6),
             child: PopupMenuButton<String>(
               tooltip: 'Sort Trips',
               onSelected: controller.onSortChanged,
@@ -63,7 +63,7 @@ class _TripListViewState extends State<TripListView> {
             final s = controller.statistics;
             final irsDed = (s['estimatedIrsDeduction'] as num? ?? 0).toDouble();
             return SummaryStatStrip(
-              margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              margin: const EdgeInsets.fromLTRB(6, 8, 6, 4),
               items: [
                 SummaryStatItem(label: 'Trips', value: '${s['totalTrips'] ?? 0}'),
                 SummaryStatItem(
@@ -117,7 +117,7 @@ class _TripListViewState extends State<TripListView> {
               final selectedType = controller.selectedTypeFilter.value;
               return ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 itemCount: types.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
@@ -159,7 +159,7 @@ class _TripListViewState extends State<TripListView> {
                 );
               }
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                 itemCount: controller.trips.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (ctx, idx) {

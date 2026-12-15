@@ -41,7 +41,7 @@ class DashboardView extends StatelessWidget {
         ),
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 12),
+            margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
               color: AppColors.adaptiveSurface(context),
               borderRadius: BorderRadius.circular(12),
@@ -93,7 +93,7 @@ class DashboardView extends StatelessWidget {
         return RefreshIndicator(
           onRefresh: controller.loadDashboardData,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+            padding: const EdgeInsets.fromLTRB(6, 8, 6, 36),
             children: [
               // Unified Vehicle Scope + Active Vehicle Header Card
               CustomCard(

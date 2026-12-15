@@ -35,7 +35,7 @@ class _RepairCategoryManagementViewState extends State<RepairCategoryManagementV
         title: const Text('Repair Categories'),
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 12),
+            margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
               color: AppColors.adaptiveSurface(context),
               borderRadius: BorderRadius.circular(12),
@@ -80,7 +80,7 @@ class _RepairCategoryManagementViewState extends State<RepairCategoryManagementV
               }
 
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 32),
                 itemCount: filtered.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (ctx, index) {
@@ -205,8 +205,8 @@ class _RepairCategoryManagementViewState extends State<RepairCategoryManagementV
           builder: (ctx, setModalState) {
             return Padding(
               padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
+                left: 6,
+                right: 6,
                 top: 4,
                 bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
               ),

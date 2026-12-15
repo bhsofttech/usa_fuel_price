@@ -47,7 +47,7 @@ class _PaymentMethodManagementViewState extends State<PaymentMethodManagementVie
         title: const Text('Payment Methods'),
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 12),
+            margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
               color: AppColors.adaptiveSurface(context),
               borderRadius: BorderRadius.circular(12),
@@ -110,7 +110,7 @@ class _PaymentMethodManagementViewState extends State<PaymentMethodManagementVie
                   }
 
                   return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
+                    padding: const EdgeInsets.fromLTRB(6, 6, 6, 32),
                     itemCount: controller.paymentMethods.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (ctx, index) {
@@ -258,14 +258,14 @@ class _PaymentMethodManagementViewState extends State<PaymentMethodManagementVie
             }
 
             return ListView.separated(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
               itemCount: controller.usageStats.length,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (ctx, index) {
                 final stat = controller.usageStats[index];
                 final accentColor = AppColors.adaptiveAccent(context);
                 return CustomCard(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

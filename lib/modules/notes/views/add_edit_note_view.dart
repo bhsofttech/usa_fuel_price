@@ -6,6 +6,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_card.dart';
@@ -14,7 +15,6 @@ import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/vehicle_note_model.dart';
 import '../../../data/services/image_picker_service.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/note_controller.dart';
 
 class AddEditNoteView extends StatefulWidget {
@@ -40,7 +40,6 @@ class _AddEditNoteViewState extends State<AddEditNoteView> {
   late TextEditingController _additionalNotesController;
 
   List<String> _photoPaths = [];
-  DateTime _noteDate = DateTime.now();
   bool _isSaving = false;
 
   @override
@@ -52,7 +51,6 @@ class _AddEditNoteViewState extends State<AddEditNoteView> {
       _selectedVehicleId = n.vehicleId;
       _titleController = TextEditingController(text: n.title);
       _selectedCategory = n.category;
-      _noteDate = DateTime.tryParse(n.noteDate) ?? DateTime.now();
       _dateController = TextEditingController(text: n.noteDate);
       _odoController = TextEditingController(text: n.odometer != null ? n.odometer!.toStringAsFixed(0) : '');
       _descController = TextEditingController(text: n.description);
@@ -60,7 +58,11 @@ class _AddEditNoteViewState extends State<AddEditNoteView> {
       _additionalNotesController = TextEditingController(text: n.additionalNotes ?? '');
       _photoPaths = List<String>.from(n.photoList);
     } else {
-      _selectedVehicleId = _controller.activeVehicles.isNotEmpty ? _controller.activeVehicles.first.id : '';
+      _selectedVehicleId = resolveDefaultVehicleId(
+            _controller.activeVehicles,
+            controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+          ) ??
+          '';
       _titleController = TextEditingController();
       _selectedCategory = AppConstants.vehicleNoteCategories.first;
       _dateController = TextEditingController(text: DateTime.now().toIso8601String().split('T').first);
@@ -110,44 +112,21 @@ class _AddEditNoteViewState extends State<AddEditNoteView> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
           children: [
-            if (dropdownVehicles.isEmpty) ...[
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveTintBg(context, AppColors.warningLight, AppColors.warning),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.directions_car_outlined, color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        'Add an active vehicle first to attach this note.',
-                        style: TextStyle(fontSize: 13),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await Get.toNamed(AppRoutes.addVehicle);
-                        await _controller.loadVehicles();
-                        if (mounted && _controller.activeVehicles.isNotEmpty) {
-                          setState(() {
-                            _selectedVehicleId = _controller.activeVehicles.first.id;
-                            _prefillOdometer();
-                          });
-                        }
-                      },
-                      child: const Text('Add Vehicle'),
-                    ),
-                  ],
-                ),
+            if (dropdownVehicles.isEmpty)
+              EmptyVehicleBanner(
+                message: 'Add an active vehicle first to attach this note.',
+                onVehicleAdded: () async {
+                  await _controller.loadVehicles();
+                  if (mounted && _controller.activeVehicles.isNotEmpty) {
+                    setState(() {
+                      _selectedVehicleId = _controller.activeVehicles.first.id;
+                      _prefillOdometer();
+                    });
+                  }
+                },
               ),
-            ],
             // Vehicle & Category
             FormSectionCard(
               title: 'Note Information',
@@ -188,40 +167,24 @@ class _AddEditNoteViewState extends State<AddEditNoteView> {
                   },
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'Note Date *',
-                        controller: _dateController,
-                        readOnly: true,
-                        onTap: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: _noteDate,
-                            firstDate: DateTime(2000),
-                            lastDate: DateTime.now().add(const Duration(days: 30)),
-                          );
-                          if (picked != null) {
-                            setState(() {
-                              _noteDate = picked;
-                              _dateController.text = picked.toIso8601String().split('T').first;
-                            });
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'Odometer (${AppFormatters.distanceUnit})',
-                        hint: 'e.g. 52300',
-                        controller: _odoController,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        validator: (v) => AppValidators.optionalPositiveNumber(v, 'Odometer'),
-                      ),
-                    ),
+                SmartDateField(
+                  label: 'Note Date',
+                  isoController: _dateController,
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime.now().add(const Duration(days: 30)),
+                  isRequired: true,
+                  quickDates: [
+                    (label: 'Today', date: DateTime.now()),
+                    (label: 'Yesterday', date: DateTime.now().subtract(const Duration(days: 1))),
                   ],
+                ),
+                const SizedBox(height: 12),
+                CustomTextField(
+                  label: 'Odometer (${AppFormatters.distanceUnit})',
+                  hint: 'e.g. 52300',
+                  controller: _odoController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  validator: (v) => AppValidators.optionalPositiveNumber(v, 'Odometer'),
                 ),
               ],
             ),
@@ -245,6 +208,34 @@ class _AddEditNoteViewState extends State<AddEditNoteView> {
                   label: 'Tags / Keywords (Comma separated)',
                   hint: 'e.g. diy, suspension, roadtrip, noise',
                   controller: _tagsController,
+                  onChanged: (_) => setState(() {}),
+                ),
+                QuickSuggestionChips(
+                  options: ['diy', 'noise', 'roadtrip', 'upgrade', 'service', 'recall'].map((tag) {
+                    final currentTags = _tagsController.text
+                        .split(',')
+                        .map((e) => e.trim().toLowerCase())
+                        .where((e) => e.isNotEmpty)
+                        .toSet();
+                    final selected = currentTags.contains(tag);
+                    return QuickChipOption(
+                      label: '#$tag',
+                      selected: selected,
+                      onTap: () => setState(() {
+                        final list = _tagsController.text
+                            .split(',')
+                            .map((e) => e.trim())
+                            .where((e) => e.isNotEmpty)
+                            .toList();
+                        if (selected) {
+                          list.removeWhere((e) => e.toLowerCase() == tag);
+                        } else {
+                          list.add(tag);
+                        }
+                        _tagsController.text = list.join(', ');
+                      }),
+                    );
+                  }).toList(),
                 ),
                 const SizedBox(height: 12),
                 CustomTextField(

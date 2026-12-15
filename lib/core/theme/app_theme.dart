@@ -29,7 +29,7 @@ class AppTheme {
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.textPrimary,
         centerTitle: false,
-        titleSpacing: 16,
+        titleSpacing: 6,
         titleTextStyle: TextStyle(
           color: AppColors.textPrimary,
           fontSize: 20,
@@ -287,7 +287,7 @@ class AppTheme {
         backgroundColor: darkBg,
         foregroundColor: AppColors.darkTextPrimary,
         centerTitle: false,
-        titleSpacing: 16,
+        titleSpacing: 6,
         titleTextStyle: TextStyle(
           color: AppColors.darkTextPrimary,
           fontSize: 20,

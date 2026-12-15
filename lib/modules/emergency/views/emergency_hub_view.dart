@@ -80,7 +80,7 @@ class _EmergencyHubViewState extends State<EmergencyHubView> with SingleTickerPr
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+            padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
             child: Obx(() {
               final vehicles = controller.activeVehicles;
               final currentValue = vehicles.any((v) => v.id == controller.selectedVehicleFilter.value)
@@ -126,7 +126,7 @@ class _EmergencyHubViewState extends State<EmergencyHubView> with SingleTickerPr
                       ? controller.activeVehicles.firstWhereOrNull((v) => v.id == controller.selectedVehicleFilter.value)
                       : (controller.activeVehicles.firstWhereOrNull((v) => v.isDefault) ?? controller.activeVehicles.firstOrNull);
                   return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                    padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                     children: [
                       if (veh != null)
                         DetailSectionCard(
@@ -402,7 +402,7 @@ class _EmergencyHubViewState extends State<EmergencyHubView> with SingleTickerPr
                     );
                   }
                   return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                    padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                     itemCount: controller.contacts.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (ctx, idx) {
@@ -486,7 +486,7 @@ class _EmergencyHubViewState extends State<EmergencyHubView> with SingleTickerPr
                     );
                   }
                   return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                    padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                     children: [
                       if (controller.plans.isNotEmpty) ...[
                         Padding(
@@ -644,7 +644,7 @@ class _EmergencyHubViewState extends State<EmergencyHubView> with SingleTickerPr
                     );
                   }
                   return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                    padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                     itemCount: controller.accidents.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (ctx, idx) {

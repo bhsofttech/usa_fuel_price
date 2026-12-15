@@ -76,7 +76,7 @@ class _NoteDetailViewState extends State<NoteDetailView> {
         final vehicleName = _controller.getVehicleName(n.vehicleId);
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
+          padding: const EdgeInsets.fromLTRB(6, 10, 6, 36),
           children: [
             HeroBannerCard(
               title: n.title,

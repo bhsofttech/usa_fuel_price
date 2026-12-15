@@ -4,15 +4,14 @@ import 'package:path/path.dart' as p;
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/app_feedback.dart';
-import '../../../core/utils/formatters.dart';
 import '../../../core/utils/id_generator.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_dropdown.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/registration_document_model.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/registration_document_controller.dart';
 
 class AddEditDocumentView extends StatefulWidget {
@@ -44,6 +43,7 @@ class _AddEditDocumentViewState extends State<AddEditDocumentView> {
   String _status = 'Active';
   bool _reminderEnabled = false;
   bool _isSaving = false;
+  bool _titleManuallyEdited = false;
   VehicleDocumentModel? _editRec;
 
   @override
@@ -52,13 +52,14 @@ class _AddEditDocumentViewState extends State<AddEditDocumentView> {
     _editRec = widget.document ??
         (Get.arguments is VehicleDocumentModel ? Get.arguments as VehicleDocumentModel : null);
     final d = _editRec;
+    _titleManuallyEdited = d != null;
 
     _selectedVehicleId = d?.vehicleId ??
-        (_controller.activeVehicles.isNotEmpty
-            ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? _controller.activeVehicles.first.id)
-            : '');
-    _titleCtrl = TextEditingController(text: d?.title ?? '');
-
+        (resolveDefaultVehicleId(
+              _controller.activeVehicles,
+              controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+            ) ??
+            '');
     if (d != null && !AppConstants.documentCategories.contains(d.category)) {
       _category = 'Other';
       _customCategoryCtrl = TextEditingController(text: d.category);
@@ -66,6 +67,7 @@ class _AddEditDocumentViewState extends State<AddEditDocumentView> {
       _category = d?.category ?? AppConstants.documentCategories.first;
       _customCategoryCtrl = TextEditingController();
     }
+    _titleCtrl = TextEditingController(text: d?.title ?? _category);
 
     _docNumberCtrl = TextEditingController(text: d?.documentNumber ?? '');
     _issueDateCtrl = TextEditingController(text: d?.issueDate ?? '');
@@ -93,19 +95,6 @@ class _AddEditDocumentViewState extends State<AddEditDocumentView> {
     super.dispose();
   }
 
-  Future<void> _pickDate(TextEditingController ctrl) async {
-    final initial = DateTime.tryParse(ctrl.text) ?? DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(1990),
-      lastDate: DateTime(2060),
-    );
-    if (picked != null) {
-      setState(() => ctrl.text = AppFormatters.dateToIso(picked));
-    }
-  }
-
   String? _inferFileType(String? path) {
     if (path == null || path.isEmpty) return null;
     final ext = p.extension(path).toLowerCase();
@@ -115,6 +104,9 @@ class _AddEditDocumentViewState extends State<AddEditDocumentView> {
   }
 
   Future<void> _save() async {
+    if (_titleCtrl.text.trim().isEmpty) {
+      _titleCtrl.text = _category;
+    }
     if (_selectedVehicleId.isEmpty) {
       AppFeedback.showWarning('Please add or select a vehicle first.');
       return;
@@ -167,42 +159,30 @@ class _AddEditDocumentViewState extends State<AddEditDocumentView> {
             ...vehicles,
             ..._controller.allVehicles.where((v) => v.id == _selectedVehicleId),
           ];
+    final hasOptionalExtras = isEdit ||
+        _docNumberCtrl.text.isNotEmpty ||
+        _issueDateCtrl.text.isNotEmpty ||
+        _expiryDateCtrl.text.isNotEmpty ||
+        _authorityCtrl.text.isNotEmpty ||
+        _descCtrl.text.isNotEmpty ||
+        _notesCtrl.text.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? 'Edit Document' : 'Add Vehicle Document')),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
           children: [
             if (dropdownVehicles.isEmpty)
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveTintBg(context, AppColors.warningLight, AppColors.warning),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.directions_car_outlined, color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Add an active vehicle first to attach this document.', style: TextStyle(fontSize: 13)),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await Get.toNamed(AppRoutes.addVehicle);
-                        await _controller.loadVehicles();
-                        if (mounted && _controller.activeVehicles.isNotEmpty) {
-                          setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
-                        }
-                      },
-                      child: const Text('Add Vehicle'),
-                    ),
-                  ],
-                ),
+              EmptyVehicleBanner(
+                message: 'Add an active vehicle first to attach this document.',
+                onVehicleAdded: () async {
+                  await _controller.loadVehicles();
+                  if (mounted && _controller.activeVehicles.isNotEmpty) {
+                    setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
+                  }
+                },
               ),
             FormSectionCard(
               title: 'Document Information',
@@ -224,89 +204,99 @@ class _AddEditDocumentViewState extends State<AddEditDocumentView> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                CustomTextField(
-                  label: 'Document Title *',
-                  hint: 'e.g. Pink Slip / Title, Insurance ID Card, Smog Cert',
-                  controller: _titleCtrl,
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Title is required' : null,
-                ),
-                const SizedBox(height: 12),
                 CustomDropdown<String>(
-                  label: 'Document Category *',
+                  label: 'Document Category',
+                  isRequired: true,
                   value: _category,
                   items: AppConstants.documentCategories
                       .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                       .toList(),
                   onChanged: (v) {
-                    if (v != null) setState(() => _category = v);
+                    if (v != null) {
+                      setState(() {
+                        _category = v;
+                        if (!_titleManuallyEdited || _titleCtrl.text.trim().isEmpty) {
+                          _titleCtrl.text = v;
+                        }
+                      });
+                    }
                   },
                 ),
                 if (_category == 'Other') ...[
                   const SizedBox(height: 12),
-                  CustomTextField(label: 'Custom Category', controller: _customCategoryCtrl),
+                  CustomTextField(
+                    label: 'Custom Category',
+                    controller: _customCategoryCtrl,
+                    onChanged: (v) {
+                      if (!_titleManuallyEdited && v.trim().isNotEmpty) {
+                        _titleCtrl.text = v.trim();
+                      }
+                    },
+                  ),
                 ],
                 const SizedBox(height: 12),
-                CustomTextField(label: 'Document Number (Optional)', controller: _docNumberCtrl),
+                CustomTextField(
+                  label: 'Document Title',
+                  isRequired: true,
+                  hint: 'Auto-fills from category or type custom title',
+                  controller: _titleCtrl,
+                  onChanged: (v) => _titleManuallyEdited = v.trim().isNotEmpty,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Title is required' : null,
+                ),
+                const SizedBox(height: 12),
+                AttachmentPickerWidget(
+                  label: 'Document Attachment (PDF / Image)',
+                  filePath: _filePath,
+                  prefix: 'vdoc',
+                  onChanged: (p) => setState(() => _filePath = p),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            OptionalFormSection(
+              title: 'Dates, Details & Expiry Reminder (Optional)',
+              subtitle: 'Document #, issue/expiry dates, authority & reminder',
+              icon: Icons.tune_rounded,
+              iconColor: AppColors.accentIndigo,
+              initiallyExpanded: hasOptionalExtras,
+              children: [
+                CustomTextField(label: 'Document Number', controller: _docNumberCtrl),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
-                      child: CustomTextField(
-                        label: 'Issue Date (Optional)',
-                        controller: _issueDateCtrl,
-                        readOnly: true,
-                        suffixIcon: _issueDateCtrl.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear_rounded, size: 18),
-                                tooltip: 'Clear issue date',
-                                onPressed: () => setState(() => _issueDateCtrl.clear()),
-                              )
-                            : null,
-                        onTap: () => _pickDate(_issueDateCtrl),
+                      child: SmartDateField(
+                        label: 'Issue Date',
+                        isoController: _issueDateCtrl,
+                        firstDate: DateTime(1990),
+                        lastDate: DateTime(2060),
+                        allowClear: true,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: CustomTextField(
-                        label: 'Expiry Date (Optional)',
-                        controller: _expiryDateCtrl,
-                        readOnly: true,
-                        suffixIcon: _expiryDateCtrl.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear_rounded, size: 18),
-                                tooltip: 'Clear expiry date',
-                                onPressed: () => setState(() {
-                                  _expiryDateCtrl.clear();
-                                  _reminderEnabled = false;
-                                }),
-                              )
-                            : null,
-                        onTap: () => _pickDate(_expiryDateCtrl),
+                      child: SmartDateField(
+                        label: 'Expiry Date',
+                        isoController: _expiryDateCtrl,
+                        firstDate: DateTime(1990),
+                        lastDate: DateTime(2060),
+                        allowClear: true,
+                        onChanged: (dt) {
+                          if (dt == null) {
+                            setState(() => _reminderEnabled = false);
+                          } else {
+                            setState(() {});
+                          }
+                        },
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 12),
                 CustomTextField(
-                  label: 'Issuing Authority / Lienholder (Optional)',
+                  label: 'Issuing Authority / Lienholder',
                   hint: 'e.g. State DMV, Insurance Carrier, Credit Union',
                   controller: _authorityCtrl,
-                ),
-                const SizedBox(height: 12),
-                CustomTextField(label: 'Description (Optional)', controller: _descCtrl, maxLines: 2),
-              ],
-            ),
-            const SizedBox(height: 14),
-            FormSectionCard(
-              title: 'Attachment, Status & Reminder',
-              icon: Icons.attach_file_rounded,
-              iconColor: AppColors.accentIndigo,
-              children: [
-                AttachmentPickerWidget(
-                  label: 'Document Attachment (PDF / Image)',
-                  filePath: _filePath,
-                  prefix: 'vdoc',
-                  onChanged: (p) => setState(() => _filePath = p),
                 ),
                 const SizedBox(height: 12),
                 CustomDropdown<String>(
@@ -338,7 +328,7 @@ class _AddEditDocumentViewState extends State<AddEditDocumentView> {
                     setState(() => _reminderEnabled = v);
                   },
                 ),
-                if (_reminderEnabled)
+                if (_reminderEnabled) ...[
                   CustomTextField(
                     label: 'Remind Days Before Expiry',
                     controller: _reminderDaysCtrl,
@@ -350,8 +340,11 @@ class _AddEditDocumentViewState extends State<AddEditDocumentView> {
                       return null;
                     },
                   ),
+                  const SizedBox(height: 12),
+                ],
+                CustomTextField(label: 'Description', controller: _descCtrl, maxLines: 2),
                 const SizedBox(height: 12),
-                CustomTextField(label: 'Notes (Optional)', controller: _notesCtrl, maxLines: 2),
+                CustomTextField(label: 'Notes', controller: _notesCtrl, maxLines: 2),
               ],
             ),
             const SizedBox(height: 20),

@@ -166,7 +166,7 @@ class _FinancialAnalyticsViewState extends State<FinancialAnalyticsView> with Si
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+            padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
             child: Obx(() {
               final vehicles = controller.activeVehicles;
               final currentValue = vehicles.any((v) => v.id == controller.selectedVehicleFilter.value)
@@ -216,7 +216,7 @@ class _FinancialAnalyticsViewState extends State<FinancialAnalyticsView> with Si
                 children: [
                   // Tab 1: Comprehensive Ownership Cost
                   ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                    padding: const EdgeInsets.fromLTRB(6, 8, 6, 28),
                     children: [
                       HeroBannerCard(
                         title: 'Total Ownership Cost',
@@ -295,7 +295,7 @@ class _FinancialAnalyticsViewState extends State<FinancialAnalyticsView> with Si
 
                   // Tab 2: Maintenance & Expense Forecasting
                   ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                    padding: const EdgeInsets.fromLTRB(6, 8, 6, 28),
                     children: [
                       HeroBannerCard(
                         title: 'Estimated Monthly Run-Rate',
@@ -392,7 +392,7 @@ class _FinancialAnalyticsViewState extends State<FinancialAnalyticsView> with Si
 
                   // Tab 3: Advanced Reports & Financial Statements
                   ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                    padding: const EdgeInsets.fromLTRB(6, 8, 6, 28),
                     children: [
                       for (final title in [
                         'Vehicle Ownership Cost Statement',

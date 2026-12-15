@@ -44,7 +44,7 @@ class ImagePickerService {
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

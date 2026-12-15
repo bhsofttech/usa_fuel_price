@@ -40,29 +40,53 @@ class _ParkingListViewState extends State<ParkingListView> with SingleTickerProv
   }
 
   Future<void> _showEndSessionDialog(ParkingController controller, ParkingSessionModel session) async {
-    final costCtrl = TextEditingController(text: session.cost.toStringAsFixed(2));
+    final costCtrl = TextEditingController(
+      text: session.cost > 0 ? session.cost.toStringAsFixed(2) : '',
+    );
     String? errMsg;
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
           title: const Text('End Parking Session'),
-          content: TextField(
-            controller: costCtrl,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              labelText: 'Final Parking Cost (${AppFormatters.currencySymbol})',
-              errorText: errMsg,
-            ),
-            onChanged: (_) {
-              if (errMsg != null) setS(() => errMsg = null);
-            },
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: costCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Final Parking Cost (${AppFormatters.currencySymbol})',
+                  hintText: '0.00',
+                  errorText: errMsg,
+                ),
+                onChanged: (_) {
+                  if (errMsg != null) setS(() => errMsg = null);
+                },
+              ),
+              QuickSuggestionChips(
+                options: ['0', '2', '5', '10', '20']
+                    .map(
+                      (amt) => QuickChipOption(
+                        label: amt == '0' ? 'Free' : '${AppFormatters.currencySymbol}$amt',
+                        selected: costCtrl.text.trim() == amt,
+                        onTap: () => setS(() {
+                          costCtrl.text = amt;
+                          errMsg = null;
+                        }),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ],
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
             ElevatedButton(
               onPressed: () async {
-                final cost = double.tryParse(costCtrl.text.trim());
+                final raw = costCtrl.text.trim();
+                final cost = raw.isEmpty ? 0.0 : double.tryParse(raw);
                 if (cost == null || cost < 0) {
                   setS(() => errMsg = 'Enter a valid cost (0 or more)');
                   return;
@@ -168,7 +192,7 @@ class _ParkingListViewState extends State<ParkingListView> with SingleTickerProv
             Obx(() {
               final s = controller.statistics;
               return SummaryStatStrip(
-                margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                margin: const EdgeInsets.fromLTRB(6, 8, 6, 4),
                 items: [
                   SummaryStatItem(label: 'Sessions', value: '${s['totalSessions'] ?? 0}'),
                   SummaryStatItem(
@@ -245,7 +269,7 @@ class _ParkingListViewState extends State<ParkingListView> with SingleTickerProv
                     );
                   }
                   return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                    padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                     itemCount: controller.sessions.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (ctx, idx) {
@@ -361,7 +385,7 @@ class _ParkingListViewState extends State<ParkingListView> with SingleTickerProv
                     );
                   }
                   return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 92),
+                    padding: const EdgeInsets.fromLTRB(6, 10, 6, 92),
                     itemCount: controller.locations.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (ctx, idx) {

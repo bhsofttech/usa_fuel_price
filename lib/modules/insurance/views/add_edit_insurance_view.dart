@@ -6,6 +6,7 @@ import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_card.dart';
@@ -15,7 +16,6 @@ import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/insurance_model.dart';
 import '../../../data/models/payment_method_model.dart';
 import '../../../data/repositories/payment_method_repository.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/insurance_controller.dart';
 
 class AddEditInsuranceView extends StatefulWidget {
@@ -62,6 +62,7 @@ class _AddEditInsuranceViewState extends State<AddEditInsuranceView> {
   String _status = 'Active';
   bool _enableReminder = true;
   bool _isSaving = false;
+  bool _policyNameManuallyEdited = false;
   List<PaymentMethodModel> _paymentMethods = [];
   InsurancePolicyModel? _editRec;
 
@@ -70,11 +71,14 @@ class _AddEditInsuranceViewState extends State<AddEditInsuranceView> {
     super.initState();
     _editRec = widget.policy ?? (Get.arguments is InsurancePolicyModel ? Get.arguments as InsurancePolicyModel : null);
     final p = _editRec;
+    _policyNameManuallyEdited = p != null;
 
     _selectedVehicleId = p?.vehicleId ??
-        (_controller.activeVehicles.isNotEmpty
-            ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? _controller.activeVehicles.first.id)
-            : '');
+        (resolveDefaultVehicleId(
+              _controller.activeVehicles,
+              controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+            ) ??
+            '');
     _providerCtrl = TextEditingController(text: p?.providerName ?? '');
     _policyNameCtrl = TextEditingController(text: p?.policyName ?? '');
     _policyNumberCtrl = TextEditingController(text: p?.policyNumber ?? '');
@@ -155,23 +159,22 @@ class _AddEditInsuranceViewState extends State<AddEditInsuranceView> {
     super.dispose();
   }
 
-  Future<void> _pickDate(TextEditingController ctrl) async {
-    final initial = DateTime.tryParse(ctrl.text) ?? DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2050),
-    );
-    if (picked != null) {
-      setState(() => ctrl.text = AppFormatters.dateToIso(picked));
-    }
+  void _syncAutoPolicyName() {
+    if (_policyNameManuallyEdited) return;
+    final provider = _providerCtrl.text.trim();
+    final type = (_insuranceType == 'Other' && _customTypeCtrl.text.trim().isNotEmpty)
+        ? _customTypeCtrl.text.trim()
+        : _insuranceType;
+    _policyNameCtrl.text = provider.isNotEmpty ? '$provider $type' : type;
   }
 
   Future<void> _save() async {
     if (_selectedVehicleId.isEmpty) {
       AppFeedback.showWarning('Please add or select a vehicle first.');
       return;
+    }
+    if (_policyNameCtrl.text.trim().isEmpty) {
+      _syncAutoPolicyName();
     }
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSaving = true);
@@ -242,42 +245,32 @@ class _AddEditInsuranceViewState extends State<AddEditInsuranceView> {
         _providerPhoneCtrl.text.isNotEmpty ||
         _agentEmailCtrl.text.isNotEmpty ||
         _providerAddressCtrl.text.isNotEmpty;
+    final hasCoverageExtras = isEdit ||
+        _policyholderCtrl.text.isNotEmpty ||
+        _deductibleCtrl.text.isNotEmpty ||
+        _compDeductibleCtrl.text.isNotEmpty ||
+        _liabilityLimitsCtrl.text.isNotEmpty ||
+        _coverageCtrl.text.isNotEmpty ||
+        _policyDocPath != null ||
+        _cardPath != null ||
+        _notesCtrl.text.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? 'Edit Insurance Policy' : 'Add Insurance Policy')),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
           children: [
             if (dropdownVehicles.isEmpty)
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveTintBg(context, AppColors.warningLight, AppColors.warning),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.directions_car_outlined, color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Add an active vehicle first to save this policy.', style: TextStyle(fontSize: 13)),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await Get.toNamed(AppRoutes.addVehicle);
-                        await _controller.loadVehicles();
-                        if (mounted && _controller.activeVehicles.isNotEmpty) {
-                          setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
-                        }
-                      },
-                      child: const Text('Add Vehicle'),
-                    ),
-                  ],
-                ),
+              EmptyVehicleBanner(
+                message: 'Add an active vehicle first to save this policy.',
+                onVehicleAdded: () async {
+                  await _controller.loadVehicles();
+                  if (mounted && _controller.activeVehicles.isNotEmpty) {
+                    setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
+                  }
+                },
               ),
             FormSectionCard(
               title: 'Policy Information',
@@ -300,82 +293,120 @@ class _AddEditInsuranceViewState extends State<AddEditInsuranceView> {
                   const SizedBox(height: 12),
                 ],
                 CustomTextField(
-                  label: 'Insurance Provider *',
-                  hint: 'e.g. GEICO, Progressive, State Farm, Allstate',
+                  label: 'Insurance Provider',
+                  isRequired: true,
+                  hint: 'e.g. National Auto, Metro Insurance, Direct Mutual',
                   controller: _providerCtrl,
+                  onChanged: (_) {
+                    _syncAutoPolicyName();
+                    setState(() {});
+                  },
                   validator: (v) => (v == null || v.trim().isEmpty) ? 'Provider is required' : null,
                 ),
+                if (!isEdit)
+                  QuickSuggestionChips(
+                    options: ['National Auto', 'Metro Insurance', 'Direct Mutual', 'Regional Cover', 'Credit Union Ins.']
+                        .map(
+                          (prov) => QuickChipOption(
+                            label: prov,
+                            selected:
+                                _providerCtrl.text.trim().toLowerCase() == prov.toLowerCase(),
+                            onTap: () => setState(() {
+                              _providerCtrl.text = prov;
+                              _syncAutoPolicyName();
+                            }),
+                          ),
+                        )
+                        .toList(),
+                  ),
                 const SizedBox(height: 12),
-                CustomTextField(
-                  label: 'Policy Name *',
-                  hint: 'e.g. Comprehensive Auto Plan',
-                  controller: _policyNameCtrl,
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Policy name is required' : null,
-                ),
-                const SizedBox(height: 12),
-                CustomTextField(
-                  label: 'Policy Number *',
-                  controller: _policyNumberCtrl,
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Policy number is required' : null,
-                ),
-                const SizedBox(height: 12),
-                CustomDropdown<String>(
-                  label: 'Insurance Type *',
-                  value: _insuranceType,
-                  items: AppConstants.insuranceTypes
-                      .map((t) => DropdownMenuItem(value: t, child: Text(t)))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setState(() => _insuranceType = v);
-                  },
+                Row(
+                  children: [
+                    Expanded(
+                      child: CustomDropdown<String>(
+                        label: 'Insurance Type',
+                        isRequired: true,
+                        value: _insuranceType,
+                        items: AppConstants.insuranceTypes
+                            .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) {
+                            setState(() {
+                              _insuranceType = v;
+                              _syncAutoPolicyName();
+                            });
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: CustomTextField(
+                        label: 'Policy Number',
+                        isRequired: true,
+                        hint: 'e.g. POL-123456',
+                        controller: _policyNumberCtrl,
+                        validator: (v) =>
+                            (v == null || v.trim().isEmpty) ? 'Policy number is required' : null,
+                      ),
+                    ),
+                  ],
                 ),
                 if (_insuranceType == 'Other') ...[
                   const SizedBox(height: 12),
-                  CustomTextField(label: 'Custom Insurance Type', controller: _customTypeCtrl),
+                  CustomTextField(
+                    label: 'Custom Insurance Type',
+                    controller: _customTypeCtrl,
+                    onChanged: (_) => _syncAutoPolicyName(),
+                  ),
                 ],
                 const SizedBox(height: 12),
                 CustomTextField(
-                  label: 'Policyholder Name *',
-                  controller: _policyholderCtrl,
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Policyholder name is required' : null,
+                  label: 'Policy Name',
+                  isRequired: true,
+                  hint: 'Auto-fills from provider & type',
+                  controller: _policyNameCtrl,
+                  onChanged: (v) => _policyNameManuallyEdited = v.trim().isNotEmpty,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Policy name is required' : null,
                 ),
               ],
             ),
             const SizedBox(height: 14),
             FormSectionCard(
-              title: 'Dates, Premium & Status',
+              title: 'Term & Premium',
               icon: Icons.payments_outlined,
               iconColor: AppColors.accent,
               children: [
                 Row(
                   children: [
                     Expanded(
-                      child: CustomTextField(
-                        label: 'Start Date *',
-                        controller: _startDateCtrl,
-                        readOnly: true,
-                        onTap: () => _pickDate(_startDateCtrl),
+                      child: SmartDateField(
+                        label: 'Start Date',
+                        isoController: _startDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2050),
+                        isRequired: true,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: CustomTextField(
-                        label: 'Expiry Date *',
-                        controller: _expiryDateCtrl,
-                        readOnly: true,
-                        onTap: () => _pickDate(_expiryDateCtrl),
+                      child: SmartDateField(
+                        label: 'Expiry Date',
+                        isoController: _expiryDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2050),
+                        isRequired: true,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ActionChip(
-                      label: const Text('6-Month US Term', style: TextStyle(fontSize: 11.5)),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
+                QuickSuggestionChips(
+                  options: [
+                    QuickChipOption(
+                      label: '6-Month US Term',
+                      selected: _paymentFrequency == 'Semi-Annually',
+                      onTap: () {
                         final start = DateTime.tryParse(_startDateCtrl.text.trim()) ?? DateTime.now();
                         setState(() {
                           _expiryDateCtrl.text = AppFormatters.dateToIso(
@@ -385,10 +416,10 @@ class _AddEditInsuranceViewState extends State<AddEditInsuranceView> {
                         });
                       },
                     ),
-                    ActionChip(
-                      label: const Text('12-Month Term', style: TextStyle(fontSize: 11.5)),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
+                    QuickChipOption(
+                      label: '12-Month Term',
+                      selected: _paymentFrequency == 'Annually',
+                      onTap: () {
                         final start = DateTime.tryParse(_startDateCtrl.text.trim()) ?? DateTime.now();
                         setState(() {
                           _expiryDateCtrl.text = AppFormatters.dateToIso(
@@ -405,7 +436,9 @@ class _AddEditInsuranceViewState extends State<AddEditInsuranceView> {
                   children: [
                     Expanded(
                       child: CustomTextField(
-                        label: 'Premium Amount (${AppFormatters.currencySymbol}) *',
+                        label: 'Premium Amount (${AppFormatters.currencySymbol})',
+                        isRequired: true,
+                        hint: '0.00',
                         controller: _premiumCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         validator: (v) => AppValidators.positiveNumber(v, 'Premium amount'),
@@ -414,7 +447,8 @@ class _AddEditInsuranceViewState extends State<AddEditInsuranceView> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: CustomDropdown<String>(
-                        label: 'Frequency *',
+                        label: 'Frequency',
+                        isRequired: true,
                         value: _paymentFrequency,
                         items: AppConstants.paymentFrequencies
                             .map((f) => DropdownMenuItem(value: f, child: Text(f)))
@@ -426,37 +460,40 @@ class _AddEditInsuranceViewState extends State<AddEditInsuranceView> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ActionChip(
-                      label: const Text('6-Month US Term', style: TextStyle(fontSize: 11.5)),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
-                        final start = DateTime.tryParse(_startDateCtrl.text.trim()) ?? DateTime.now();
-                        setState(() {
-                          _expiryDateCtrl.text = AppFormatters.dateToIso(
-                            DateTime(start.year, start.month + 6, start.day),
-                          );
-                          _paymentFrequency = 'Semi-Annually';
-                        });
-                      },
-                    ),
-                    ActionChip(
-                      label: const Text('12-Month Term', style: TextStyle(fontSize: 11.5)),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
-                        final start = DateTime.tryParse(_startDateCtrl.text.trim()) ?? DateTime.now();
-                        setState(() {
-                          _expiryDateCtrl.text = AppFormatters.dateToIso(
-                            DateTime(start.year + 1, start.month, start.day),
-                          );
-                          _paymentFrequency = 'Annually';
-                        });
-                      },
-                    ),
-                  ],
+                const SizedBox(height: 10),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Renewal Reminder', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                  subtitle: const Text('Create reminder before policy expiry', style: TextStyle(fontSize: 12)),
+                  value: _enableReminder,
+                  onChanged: (v) => setState(() => _enableReminder = v),
+                ),
+                if (_enableReminder)
+                  CustomTextField(
+                    label: 'Remind Days Before Expiry',
+                    controller: _reminderDaysCtrl,
+                    keyboardType: TextInputType.number,
+                    validator: (v) {
+                      if (!_enableReminder) return null;
+                      final days = int.tryParse(v?.trim() ?? '');
+                      if (days == null || days <= 0) return 'Enter a valid positive number of days';
+                      return null;
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            OptionalFormSection(
+              title: 'Coverage, Deductibles & Documents (Optional)',
+              subtitle: 'Policyholder, deductibles, liability limits, ID card & notes',
+              icon: Icons.shield_outlined,
+              iconColor: AppColors.insurance,
+              initiallyExpanded: hasCoverageExtras,
+              children: [
+                CustomTextField(
+                  label: 'Policyholder Name',
+                  hint: 'Primary insured driver',
+                  controller: _policyholderCtrl,
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -528,10 +565,26 @@ class _AddEditInsuranceViewState extends State<AddEditInsuranceView> {
                 ],
                 const SizedBox(height: 12),
                 CustomTextField(
-                  label: 'Coverage Details (Optional)',
+                  label: 'Coverage Details',
                   controller: _coverageCtrl,
                   maxLines: 2,
                 ),
+                const SizedBox(height: 12),
+                AttachmentPickerWidget(
+                  label: 'Policy Document Attachment',
+                  filePath: _policyDocPath,
+                  prefix: 'ins_doc',
+                  onChanged: (p) => setState(() => _policyDocPath = p),
+                ),
+                const SizedBox(height: 12),
+                AttachmentPickerWidget(
+                  label: 'Insurance Card Attachment',
+                  filePath: _cardPath,
+                  prefix: 'ins_card',
+                  onChanged: (p) => setState(() => _cardPath = p),
+                ),
+                const SizedBox(height: 12),
+                CustomTextField(label: 'Additional Notes', controller: _notesCtrl, maxLines: 2),
               ],
             ),
             const SizedBox(height: 14),
@@ -561,49 +614,6 @@ class _AddEditInsuranceViewState extends State<AddEditInsuranceView> {
                   const SizedBox(height: 10),
                 ],
               ),
-            ),
-            const SizedBox(height: 14),
-            FormSectionCard(
-              title: 'Documents & Renewal Reminder',
-              icon: Icons.notifications_active_outlined,
-              iconColor: AppColors.warning,
-              children: [
-                AttachmentPickerWidget(
-                  label: 'Policy Document Attachment',
-                  filePath: _policyDocPath,
-                  prefix: 'ins_doc',
-                  onChanged: (p) => setState(() => _policyDocPath = p),
-                ),
-                const SizedBox(height: 14),
-                AttachmentPickerWidget(
-                  label: 'Insurance Card Attachment',
-                  filePath: _cardPath,
-                  prefix: 'ins_card',
-                  onChanged: (p) => setState(() => _cardPath = p),
-                ),
-                const SizedBox(height: 12),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Renewal Reminder', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                  subtitle: const Text('Create reminder before policy expiry', style: TextStyle(fontSize: 12)),
-                  value: _enableReminder,
-                  onChanged: (v) => setState(() => _enableReminder = v),
-                ),
-                if (_enableReminder)
-                  CustomTextField(
-                    label: 'Remind Days Before Expiry',
-                    controller: _reminderDaysCtrl,
-                    keyboardType: TextInputType.number,
-                    validator: (v) {
-                      if (!_enableReminder) return null;
-                      final days = int.tryParse(v?.trim() ?? '');
-                      if (days == null || days <= 0) return 'Enter a valid positive number of days';
-                      return null;
-                    },
-                  ),
-                const SizedBox(height: 12),
-                CustomTextField(label: 'Additional Notes', controller: _notesCtrl, maxLines: 2),
-              ],
             ),
             const SizedBox(height: 20),
             CustomButton(

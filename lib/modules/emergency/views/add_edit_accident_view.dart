@@ -7,14 +7,15 @@ import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_dropdown.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/emergency_assistance_model.dart';
+import '../../../data/repositories/insurance_repository.dart';
 import '../../../data/services/image_picker_service.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/emergency_assistance_controller.dart';
 
 class AddEditAccidentView extends StatefulWidget {
@@ -58,14 +59,21 @@ class _AddEditAccidentViewState extends State<AddEditAccidentView> {
     final a = _editRec;
 
     _vehicleId = a?.vehicleId ??
-        (_controller.activeVehicles.isNotEmpty
-            ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? _controller.activeVehicles.first.id)
-            : '');
+        (resolveDefaultVehicleId(
+              _controller.activeVehicles,
+              controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+            ) ??
+            '');
     final veh = _controller.activeVehicles.firstWhereOrNull((v) => v.id == _vehicleId);
-    _dateCtrl = TextEditingController(text: a?.accidentDate ?? AppFormatters.dateToIso(DateTime.now()));
-    _timeCtrl = TextEditingController(text: a?.accidentTime ?? '');
+    final now = DateTime.now();
+    _dateCtrl = TextEditingController(text: a?.accidentDate ?? AppFormatters.dateToIso(now));
+    _timeCtrl = TextEditingController(
+      text: a?.accidentTime ??
+          '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}',
+    );
     _locCtrl = TextEditingController(text: a?.location ?? '');
-    _odoCtrl = TextEditingController(text: (a?.odometer ?? veh?.currentOdometer ?? 0).toStringAsFixed(0));
+    final odoVal = a?.odometer ?? veh?.currentOdometer ?? 0;
+    _odoCtrl = TextEditingController(text: odoVal > 0 ? odoVal.toStringAsFixed(0) : '');
     _type = a?.accidentType ?? AppConstants.accidentTypes.first;
     _descCtrl = TextEditingController(text: a?.description ?? '');
     _damageCtrl = TextEditingController(text: a?.damageDescription ?? '');
@@ -78,6 +86,16 @@ class _AddEditAccidentViewState extends State<AddEditAccidentView> {
     _status = a?.status ?? 'Recorded';
     _policeDocPath = a?.policeReportPath;
     _photoPaths = List<String>.from(a?.photoPaths ?? const []);
+    if (_editRec == null && _vehicleId.isNotEmpty) {
+      _prefillActiveInsuranceProvider(_vehicleId);
+    }
+  }
+
+  Future<void> _prefillActiveInsuranceProvider(String vehicleId) async {
+    final policies = await InsuranceRepository().getPolicies(vehicleId: vehicleId, status: 'Active');
+    if (mounted && _insProvCtrl.text.trim().isEmpty && policies.isNotEmpty) {
+      setState(() => _insProvCtrl.text = policies.first.providerName);
+    }
   }
 
   @override
@@ -95,18 +113,6 @@ class _AddEditAccidentViewState extends State<AddEditAccidentView> {
     _policeRefCtrl.dispose();
     _notesCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.tryParse(_dateCtrl.text) ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now().add(const Duration(days: 7)),
-    );
-    if (picked != null) {
-      setState(() => _dateCtrl.text = AppFormatters.dateToIso(picked));
-    }
   }
 
   Future<void> _pickTime() async {
@@ -168,42 +174,30 @@ class _AddEditAccidentViewState extends State<AddEditAccidentView> {
             ...vehicles,
             ..._controller.allVehicles.where((v) => v.id == _vehicleId),
           ];
+    final hasReportExtras = isEdit ||
+        _claimRefCtrl.text.isNotEmpty ||
+        _policeRefCtrl.text.isNotEmpty ||
+        _otherPartyCtrl.text.isNotEmpty ||
+        _otherContactCtrl.text.isNotEmpty ||
+        _policeDocPath != null ||
+        _notesCtrl.text.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? 'Edit Accident Record' : 'Report Accident')),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
           children: [
             if (dropdownVehicles.isEmpty)
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveTintBg(context, AppColors.warningLight, AppColors.warning),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.directions_car_outlined, color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Add an active vehicle first to record an accident.', style: TextStyle(fontSize: 13)),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await Get.toNamed(AppRoutes.addVehicle);
-                        await _controller.loadAll();
-                        if (mounted && _controller.activeVehicles.isNotEmpty) {
-                          setState(() => _vehicleId = _controller.activeVehicles.first.id);
-                        }
-                      },
-                      child: const Text('Add Vehicle'),
-                    ),
-                  ],
-                ),
+              EmptyVehicleBanner(
+                message: 'Add an active vehicle first to record an accident.',
+                onVehicleAdded: () async {
+                  await _controller.loadAll();
+                  if (mounted && _controller.activeVehicles.isNotEmpty) {
+                    setState(() => _vehicleId = _controller.activeVehicles.first.id);
+                  }
+                },
               ),
             FormSectionCard(
               title: 'Incident Details',
@@ -218,7 +212,10 @@ class _AddEditAccidentViewState extends State<AddEditAccidentView> {
                         : dropdownVehicles.first.id,
                     items: dropdownVehicles.map((v) => DropdownMenuItem(value: v.id, child: Text(v.name))).toList(),
                     onChanged: (v) {
-                      if (v != null) setState(() => _vehicleId = v);
+                      if (v != null) {
+                        setState(() => _vehicleId = v);
+                        if (!isEdit) _prefillActiveInsuranceProvider(v);
+                      }
                     },
                   ),
                   const SizedBox(height: 12),
@@ -226,11 +223,12 @@ class _AddEditAccidentViewState extends State<AddEditAccidentView> {
                 Row(
                   children: [
                     Expanded(
-                      child: CustomTextField(
-                        label: 'Date *',
-                        controller: _dateCtrl,
-                        readOnly: true,
-                        onTap: _pickDate,
+                      child: SmartDateField(
+                        label: 'Date',
+                        isoController: _dateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime.now().add(const Duration(days: 7)),
+                        isRequired: true,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -251,16 +249,25 @@ class _AddEditAccidentViewState extends State<AddEditAccidentView> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                CustomTextField(label: 'Location *', controller: _locCtrl, validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+                CustomTextField(
+                  label: 'Location',
+                  isRequired: true,
+                  hint: 'e.g. Highway I-5 Exit 24, Main & 4th St',
+                  controller: _locCtrl,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: CustomTextField(
-                        label: 'Odometer (${AppFormatters.distanceUnit}) *',
+                        label: 'Odometer (${AppFormatters.distanceUnit})',
+                        hint: '0',
                         controller: _odoCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        validator: (v) => AppValidators.positiveNumber(v, 'Odometer', allowZero: true),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? null
+                            : AppValidators.positiveNumber(v, 'Odometer', allowZero: true),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -284,56 +291,31 @@ class _AddEditAccidentViewState extends State<AddEditAccidentView> {
             ),
             const SizedBox(height: 14),
             FormSectionCard(
-              title: 'Insurance, Report & Photos',
+              title: 'Insurance & Photos',
               icon: Icons.shield_outlined,
               iconColor: AppColors.accent,
               children: [
-                CustomTextField(label: 'Insurance Provider *', controller: _insProvCtrl, validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(child: CustomTextField(label: 'Claim Ref (Opt)', hint: 'e.g. Claim #', controller: _claimRefCtrl)),
-                    const SizedBox(width: 12),
-                    Expanded(child: CustomTextField(label: 'Police Report #', hint: 'e.g. Case / Incident #', controller: _policeRefCtrl)),
-                  ],
-                ),
-                const SizedBox(height: 12),
                 CustomTextField(
-                  label: 'Other Party Info (Opt)',
-                  hint: 'Driver Name, DL #, Plate + State, Insurer & Policy #',
-                  controller: _otherPartyCtrl,
-                  maxLines: 3,
+                  label: 'Insurance Provider',
+                  isRequired: true,
+                  hint: 'Auto-filled from active policy or enter insurer',
+                  controller: _insProvCtrl,
+                  onChanged: (_) => setState(() {}),
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                 ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: () {
-                      if (_otherPartyCtrl.text.trim().isEmpty) {
-                        setState(() {
-                          _otherPartyCtrl.text =
-                              'Driver Name: \nDriver License #: \nPlate & State: \nInsurance & Policy #: ';
-                        });
-                      }
-                    },
-                    icon: const Icon(Icons.assignment_outlined, size: 15),
-                    label: const Text('Insert US Scene Exchange Template', style: TextStyle(fontSize: 11.5)),
+                if (!isEdit)
+                  QuickSuggestionChips(
+                    options: ['National Auto', 'Metro Insurance', 'Direct Mutual', 'Regional Cover', 'Credit Union Ins.']
+                        .map(
+                          (ins) => QuickChipOption(
+                            label: ins,
+                            selected:
+                                _insProvCtrl.text.trim().toLowerCase() == ins.toLowerCase(),
+                            onTap: () => setState(() => _insProvCtrl.text = ins),
+                          ),
+                        )
+                        .toList(),
                   ),
-                ),
-                const SizedBox(height: 6),
-                CustomTextField(
-                  label: 'Other Party Phone / Contact (Opt)',
-                  hint: 'e.g. (555) 234-5678',
-                  controller: _otherContactCtrl,
-                ),
-                const SizedBox(height: 12),
-                CustomDropdown<String>(
-                  label: 'Status',
-                  value: _status,
-                  items: AppConstants.accidentStatuses.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
-                  onChanged: (v) {
-                    if (v != null) setState(() => _status = v);
-                  },
-                ),
                 const SizedBox(height: 12),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -409,10 +391,64 @@ class _AddEditAccidentViewState extends State<AddEditAccidentView> {
                     }).toList(),
                   ),
                 ],
+              ],
+            ),
+            const SizedBox(height: 14),
+            OptionalFormSection(
+              title: 'Claim, Police Report & Other Party (Optional)',
+              subtitle: 'Claim #, police report, other driver exchange & notes',
+              icon: Icons.assignment_outlined,
+              iconColor: AppColors.accent,
+              initiallyExpanded: hasReportExtras,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: CustomTextField(label: 'Claim Ref', hint: 'e.g. Claim #', controller: _claimRefCtrl)),
+                    const SizedBox(width: 12),
+                    Expanded(child: CustomTextField(label: 'Police Report #', hint: 'e.g. Case / Incident #', controller: _policeRefCtrl)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                CustomTextField(
+                  label: 'Other Party Info',
+                  hint: 'Driver Name, DL #, Plate + State, Insurer & Policy #',
+                  controller: _otherPartyCtrl,
+                  maxLines: 3,
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () {
+                      if (_otherPartyCtrl.text.trim().isEmpty) {
+                        setState(() {
+                          _otherPartyCtrl.text =
+                              'Driver Name: \nDriver License #: \nPlate & State: \nInsurance & Policy #: ';
+                        });
+                      }
+                    },
+                    icon: const Icon(Icons.assignment_outlined, size: 15),
+                    label: const Text('Insert US Scene Exchange Template', style: TextStyle(fontSize: 11.5)),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                CustomTextField(
+                  label: 'Other Party Phone / Contact',
+                  hint: 'e.g. (555) 234-5678',
+                  controller: _otherContactCtrl,
+                ),
+                const SizedBox(height: 12),
+                CustomDropdown<String>(
+                  label: 'Status',
+                  value: _status,
+                  items: AppConstants.accidentStatuses.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+                  onChanged: (v) {
+                    if (v != null) setState(() => _status = v);
+                  },
+                ),
                 const SizedBox(height: 12),
                 AttachmentPickerWidget(label: 'Police Report Document', filePath: _policeDocPath, prefix: 'acc_pr', onChanged: (p) => setState(() => _policeDocPath = p)),
                 const SizedBox(height: 12),
-                CustomTextField(label: 'Notes (Opt)', controller: _notesCtrl, maxLines: 2),
+                CustomTextField(label: 'Notes', controller: _notesCtrl, maxLines: 2),
               ],
             ),
             const SizedBox(height: 20),

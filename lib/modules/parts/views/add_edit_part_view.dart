@@ -6,14 +6,13 @@ import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
-import '../../../core/widgets/custom_card.dart';
 import '../../../core/widgets/custom_dropdown.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/part_accessory_model.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/part_accessory_controller.dart';
 
 class AddEditPartView extends StatefulWidget {
@@ -62,9 +61,11 @@ class _AddEditPartViewState extends State<AddEditPartView> {
     final p = _editRec;
 
     _selectedVehicleId = p?.vehicleId ??
-        (_controller.activeVehicles.isNotEmpty
-            ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? _controller.activeVehicles.first.id)
-            : '');
+        (resolveDefaultVehicleId(
+              _controller.activeVehicles,
+              controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+            ) ??
+            '');
     _nameCtrl = TextEditingController(text: p?.name ?? '');
     if (p != null && !AppConstants.partCategories.contains(p.category)) {
       _category = 'Other';
@@ -79,7 +80,7 @@ class _AddEditPartViewState extends State<AddEditPartView> {
     _partNumCtrl = TextEditingController(text: p?.partNumber ?? '');
     _serialCtrl = TextEditingController(text: p?.serialNumber ?? '');
     _purchaseDateCtrl = TextEditingController(text: p?.purchaseDate ?? AppFormatters.dateToIso(DateTime.now()));
-    _priceCtrl = TextEditingController(text: p != null ? p.purchasePrice.toStringAsFixed(2) : '');
+    _priceCtrl = TextEditingController(text: p != null && p.purchasePrice > 0 ? p.purchasePrice.toStringAsFixed(2) : '');
     _qtyCtrl = TextEditingController(text: (p?.quantity ?? 1).toString());
     _vendorCtrl = TextEditingController(text: p?.vendor ?? '');
     _installDateCtrl = TextEditingController(text: p?.installationDate ?? '');
@@ -114,17 +115,6 @@ class _AddEditPartViewState extends State<AddEditPartView> {
     super.dispose();
   }
 
-  Future<void> _pickDate(TextEditingController ctrl) async {
-    final initial = DateTime.tryParse(ctrl.text) ?? DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2050),
-    );
-    if (picked != null) setState(() => ctrl.text = AppFormatters.dateToIso(picked));
-  }
-
   Future<void> _save() async {
     if (_selectedVehicleId.isEmpty) {
       AppFeedback.showWarning('Please add or select a vehicle first.');
@@ -143,8 +133,8 @@ class _AddEditPartViewState extends State<AddEditPartView> {
       name: _nameCtrl.text.trim(),
       category: effectiveCat,
       isAccessory: _isAccessory,
-      brand: _brandCtrl.text.trim(),
-      model: _modelCtrl.text.trim(),
+      brand: _brandCtrl.text.trim().isEmpty ? 'OEM / Generic' : _brandCtrl.text.trim(),
+      model: _modelCtrl.text.trim().isEmpty ? 'Standard' : _modelCtrl.text.trim(),
       partNumber: _partNumCtrl.text.trim().isEmpty ? null : _partNumCtrl.text.trim(),
       serialNumber: _serialCtrl.text.trim().isEmpty ? null : _serialCtrl.text.trim(),
       purchaseDate: _purchaseDateCtrl.text.trim(),
@@ -200,36 +190,17 @@ class _AddEditPartViewState extends State<AddEditPartView> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
           children: [
             if (dropdownVehicles.isEmpty)
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveTintBg(context, AppColors.warningLight, AppColors.warning),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.directions_car_outlined, color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Add an active vehicle first to save parts or accessories.', style: TextStyle(fontSize: 13)),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await Get.toNamed(AppRoutes.addVehicle);
-                        await _controller.loadVehicles();
-                        if (mounted && _controller.activeVehicles.isNotEmpty) {
-                          setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
-                        }
-                      },
-                      child: const Text('Add Vehicle'),
-                    ),
-                  ],
-                ),
+              EmptyVehicleBanner(
+                message: 'Add an active vehicle first to save parts or accessories.',
+                onVehicleAdded: () async {
+                  await _controller.loadVehicles();
+                  if (mounted && _controller.activeVehicles.isNotEmpty) {
+                    setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
+                  }
+                },
               ),
             FormSectionCard(
               title: 'Part & Accessory Details',
@@ -278,21 +249,34 @@ class _AddEditPartViewState extends State<AddEditPartView> {
                   children: [
                     Expanded(
                       child: CustomTextField(
-                        label: 'Brand *',
+                        label: 'Brand (Optional)',
+                        hint: 'e.g. OEM, Aftermarket, Heavy-Duty',
                         controller: _brandCtrl,
-                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                        onChanged: (_) => setState(() {}),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: CustomTextField(
-                        label: 'Model *',
+                        label: 'Model (Optional)',
+                        hint: 'e.g. Series / Edition',
                         controller: _modelCtrl,
-                        validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                       ),
                     ),
                   ],
                 ),
+                if (!isEdit)
+                  QuickSuggestionChips(
+                    options: ['OEM', 'Aftermarket', 'Performance', 'Heavy-Duty', 'Universal']
+                        .map(
+                          (b) => QuickChipOption(
+                            label: b,
+                            selected: _brandCtrl.text.trim().toLowerCase() == b.toLowerCase(),
+                            onTap: () => setState(() => _brandCtrl.text = b),
+                          ),
+                        )
+                        .toList(),
+                  ),
               ],
             ),
             const SizedBox(height: 14),
@@ -304,20 +288,24 @@ class _AddEditPartViewState extends State<AddEditPartView> {
                 Row(
                   children: [
                     Expanded(
-                      child: CustomTextField(
-                        label: 'Purchase Date *',
-                        controller: _purchaseDateCtrl,
-                        readOnly: true,
-                        onTap: () => _pickDate(_purchaseDateCtrl),
+                      child: SmartDateField(
+                        label: 'Purchase Date',
+                        isoController: _purchaseDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2050),
+                        isRequired: true,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: CustomTextField(
-                        label: 'Unit Price (${AppFormatters.currencySymbol}) *',
+                        label: 'Unit Price (${AppFormatters.currencySymbol})',
+                        hint: '0.00',
                         controller: _priceCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        validator: (v) => AppValidators.positiveNumber(v, 'Unit price'),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? null
+                            : AppValidators.positiveNumber(v, 'Unit price', allowZero: true),
                       ),
                     ),
                   ],
@@ -351,7 +339,24 @@ class _AddEditPartViewState extends State<AddEditPartView> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                CustomTextField(label: 'Vendor / Store (Optional)', controller: _vendorCtrl),
+                CustomTextField(
+                  label: 'Vendor / Store (Optional)',
+                  hint: 'e.g. Local Auto Parts, Online Store, Dealership',
+                  controller: _vendorCtrl,
+                  onChanged: (_) => setState(() {}),
+                ),
+                if (!isEdit)
+                  QuickSuggestionChips(
+                    options: ['Local Auto Parts', 'Online Retailer', 'Specialty Shop', 'Warehouse Club', 'Dealership']
+                        .map(
+                          (v) => QuickChipOption(
+                            label: v,
+                            selected: _vendorCtrl.text.trim().toLowerCase() == v.toLowerCase(),
+                            onTap: () => setState(() => _vendorCtrl.text = v),
+                          ),
+                        )
+                        .toList(),
+                  ),
                 const SizedBox(height: 8),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -362,91 +367,77 @@ class _AddEditPartViewState extends State<AddEditPartView> {
               ],
             ),
             const SizedBox(height: 14),
-            CustomCard(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              child: ExpansionTile(
-                shape: const Border(),
-                collapsedShape: const Border(),
-                tilePadding: EdgeInsets.zero,
-                initiallyExpanded: hasExtraDetails,
-                title: const Text('Identifiers, Install & Warranty (Optional)', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                children: [
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Expanded(child: CustomTextField(label: 'Part #', controller: _partNumCtrl)),
-                      const SizedBox(width: 12),
-                      Expanded(child: CustomTextField(label: 'Serial #', controller: _serialCtrl)),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Install Date',
-                          controller: _installDateCtrl,
-                          readOnly: true,
-                          suffixIcon: _installDateCtrl.text.isNotEmpty
-                              ? IconButton(
-                                  icon: const Icon(Icons.clear_rounded, size: 18),
-                                  onPressed: () => setState(() => _installDateCtrl.clear()),
-                                )
-                              : null,
-                          onTap: () => _pickDate(_installDateCtrl),
-                        ),
+            OptionalFormSection(
+              title: 'Identifiers, Install & Warranty (Optional)',
+              subtitle: 'Part #, serial #, install info, warranty & receipt',
+              icon: Icons.tune_rounded,
+              iconColor: AppColors.accent,
+              initiallyExpanded: hasExtraDetails,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: CustomTextField(label: 'Part #', controller: _partNumCtrl)),
+                    const SizedBox(width: 12),
+                    Expanded(child: CustomTextField(label: 'Serial #', controller: _serialCtrl)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SmartDateField(
+                        label: 'Install Date',
+                        isoController: _installDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2050),
+                        allowClear: true,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Install Odometer (${AppFormatters.distanceUnit})',
-                          controller: _installOdoCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          validator: (v) => AppValidators.optionalPositiveNumber(v, 'Install odometer'),
-                        ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: CustomTextField(
+                        label: 'Install Odometer (${AppFormatters.distanceUnit})',
+                        controller: _installOdoCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        validator: (v) => AppValidators.optionalPositiveNumber(v, 'Install odometer'),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Install Cost (${AppFormatters.currencySymbol})',
-                          controller: _installCostCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          validator: (v) => AppValidators.optionalPositiveNumber(v, 'Install cost'),
-                        ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: CustomTextField(
+                        label: 'Install Cost (${AppFormatters.currencySymbol})',
+                        hint: '0.00',
+                        controller: _installCostCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        validator: (v) => AppValidators.optionalPositiveNumber(v, 'Install cost'),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(child: CustomTextField(label: 'Warranty Duration', controller: _warrantyDurCtrl)),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  CustomTextField(
-                    label: 'Warranty Expiry',
-                    controller: _warrantyExpCtrl,
-                    readOnly: true,
-                    suffixIcon: _warrantyExpCtrl.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear_rounded, size: 18),
-                            onPressed: () => setState(() => _warrantyExpCtrl.clear()),
-                          )
-                        : null,
-                    onTap: () => _pickDate(_warrantyExpCtrl),
-                  ),
-                  const SizedBox(height: 12),
-                  AttachmentPickerWidget(
-                    label: 'Receipt Attachment',
-                    filePath: _receiptPath,
-                    prefix: 'part',
-                    onChanged: (p) => setState(() => _receiptPath = p),
-                  ),
-                  const SizedBox(height: 12),
-                  CustomTextField(label: 'Notes', controller: _notesCtrl, maxLines: 2),
-                  const SizedBox(height: 10),
-                ],
-              ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: CustomTextField(label: 'Warranty Duration', controller: _warrantyDurCtrl)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SmartDateField(
+                  label: 'Warranty Expiry',
+                  isoController: _warrantyExpCtrl,
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime(2060),
+                  allowClear: true,
+                ),
+                const SizedBox(height: 12),
+                AttachmentPickerWidget(
+                  label: 'Receipt Attachment',
+                  filePath: _receiptPath,
+                  prefix: 'part',
+                  onChanged: (p) => setState(() => _receiptPath = p),
+                ),
+                const SizedBox(height: 12),
+                CustomTextField(label: 'Notes', controller: _notesCtrl, maxLines: 2),
+              ],
             ),
             const SizedBox(height: 20),
             CustomButton(

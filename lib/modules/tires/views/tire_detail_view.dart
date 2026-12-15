@@ -88,7 +88,7 @@ class _TireDetailViewState extends State<TireDetailView> {
         };
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
+          padding: const EdgeInsets.fromLTRB(6, 10, 6, 36),
           children: [
             HeroBannerCard(
               title: '${set.brand} ${set.model}',

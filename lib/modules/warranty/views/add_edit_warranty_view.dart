@@ -6,13 +6,13 @@ import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_dropdown.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/warranty_model.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/warranty_controller.dart';
 
 class AddEditWarrantyView extends StatefulWidget {
@@ -48,6 +48,8 @@ class _AddEditWarrantyViewState extends State<AddEditWarrantyView> {
   String? _docPath;
   bool _recordAsExpense = false;
   bool _isSaving = false;
+  bool _nameManuallyEdited = false;
+  bool _coverageManuallyEdited = false;
   VehicleWarrantyModel? _editRec;
 
   @override
@@ -55,14 +57,16 @@ class _AddEditWarrantyViewState extends State<AddEditWarrantyView> {
     super.initState();
     _editRec = widget.warranty ?? (Get.arguments is VehicleWarrantyModel ? Get.arguments as VehicleWarrantyModel : null);
     final w = _editRec;
+    _nameManuallyEdited = w != null;
+    _coverageManuallyEdited = w != null;
 
     _selectedVehicleId = w?.vehicleId ??
-        (_controller.activeVehicles.isNotEmpty
-            ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? _controller.activeVehicles.first.id)
-            : '');
+        (resolveDefaultVehicleId(
+              _controller.activeVehicles,
+              controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+            ) ??
+            '');
     final veh = _controller.activeVehicles.firstWhereOrNull((v) => v.id == _selectedVehicleId);
-    _nameCtrl = TextEditingController(text: w?.warrantyName ?? '');
-    _providerCtrl = TextEditingController(text: w?.provider ?? '');
     if (w != null && !AppConstants.warrantyTypes.contains(w.warrantyType)) {
       _warrantyType = 'Other';
       _customTypeCtrl = TextEditingController(text: w.warrantyType);
@@ -70,6 +74,8 @@ class _AddEditWarrantyViewState extends State<AddEditWarrantyView> {
       _warrantyType = w?.warrantyType ?? AppConstants.warrantyTypes.first;
       _customTypeCtrl = TextEditingController();
     }
+    _nameCtrl = TextEditingController(text: w?.warrantyName ?? _warrantyType);
+    _providerCtrl = TextEditingController(text: w?.provider ?? '');
     _refCtrl = TextEditingController(text: w?.referenceNumber ?? '');
     final now = DateTime.now();
     _startDateCtrl = TextEditingController(text: w?.startDate ?? AppFormatters.dateToIso(now));
@@ -79,13 +85,31 @@ class _AddEditWarrantyViewState extends State<AddEditWarrantyView> {
     _durationCtrl = TextEditingController(text: w?.duration ?? '3 Years');
     _mileageLimitCtrl = TextEditingController(text: w?.mileageLimit?.toStringAsFixed(0) ?? '');
     _mileageUnit = w?.mileageLimitUnit ?? (AppFormatters.distanceUnit == 'km' ? 'Kilometers' : 'Miles');
-    _currOdoCtrl = TextEditingController(text: (w?.currentOdometer ?? veh?.currentOdometer ?? 0).toStringAsFixed(0));
-    _coverageCtrl = TextEditingController(text: w?.coverageDescription ?? '');
-    _costCtrl = TextEditingController(text: w?.cost?.toStringAsFixed(2) ?? '');
+    final odoVal = w?.currentOdometer ?? veh?.currentOdometer ?? 0;
+    _currOdoCtrl = TextEditingController(text: odoVal > 0 ? odoVal.toStringAsFixed(0) : '');
+    _coverageCtrl = TextEditingController(
+      text: w?.coverageDescription ?? _defaultCoverageForType(_warrantyType),
+    );
+    _costCtrl = TextEditingController(text: w?.cost != null ? w!.cost!.toStringAsFixed(2) : '');
     _notesCtrl = TextEditingController(text: w?.notes ?? '');
     _status = w?.status ?? 'Active';
     _docPath = w?.documentPath;
     _recordAsExpense = w?.expenseId != null;
+  }
+
+  String _defaultCoverageForType(String type) {
+    switch (type) {
+      case 'Powertrain Warranty':
+        return 'Engine, transmission, and drivetrain components';
+      case 'Federal Emissions Warranty':
+        return 'Catalytic converter, ECU, and federal emissions components';
+      case 'CARB / EV Battery Warranty':
+        return 'High-voltage battery pack and electric drive unit';
+      case 'Bumper-to-Bumper Warranty':
+        return 'Comprehensive factory mechanical and electrical coverage';
+      default:
+        return '$type vehicle coverage';
+    }
   }
 
   @override
@@ -105,21 +129,16 @@ class _AddEditWarrantyViewState extends State<AddEditWarrantyView> {
     super.dispose();
   }
 
-  Future<void> _pickDate(TextEditingController ctrl) async {
-    final initial = DateTime.tryParse(ctrl.text) ?? DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2060),
-    );
-    if (picked != null) setState(() => ctrl.text = AppFormatters.dateToIso(picked));
-  }
-
   Future<void> _save() async {
     if (_selectedVehicleId.isEmpty) {
       AppFeedback.showWarning('Please add or select a vehicle first.');
       return;
+    }
+    if (_nameCtrl.text.trim().isEmpty) {
+      _nameCtrl.text = _warrantyType;
+    }
+    if (_coverageCtrl.text.trim().isEmpty) {
+      _coverageCtrl.text = _defaultCoverageForType(_warrantyType);
     }
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isSaving = true);
@@ -171,42 +190,28 @@ class _AddEditWarrantyViewState extends State<AddEditWarrantyView> {
             ...vehicles,
             ..._controller.allVehicles.where((v) => v.id == _selectedVehicleId),
           ];
+    final hasOptionalExtras = isEdit ||
+        _refCtrl.text.isNotEmpty ||
+        _costCtrl.text.isNotEmpty ||
+        _docPath != null ||
+        _notesCtrl.text.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? 'Edit Warranty' : 'Add Warranty')),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
           children: [
             if (dropdownVehicles.isEmpty)
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveTintBg(context, AppColors.warningLight, AppColors.warning),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.directions_car_outlined, color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Add an active vehicle first to save a warranty.', style: TextStyle(fontSize: 13)),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await Get.toNamed(AppRoutes.addVehicle);
-                        await _controller.loadVehicles();
-                        if (mounted && _controller.activeVehicles.isNotEmpty) {
-                          setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
-                        }
-                      },
-                      child: const Text('Add Vehicle'),
-                    ),
-                  ],
-                ),
+              EmptyVehicleBanner(
+                message: 'Add an active vehicle first to save a warranty.',
+                onVehicleAdded: () async {
+                  await _controller.loadVehicles();
+                  if (mounted && _controller.activeVehicles.isNotEmpty) {
+                    setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
+                  }
+                },
               ),
             FormSectionCard(
               title: 'Warranty Identity',
@@ -226,26 +231,21 @@ class _AddEditWarrantyViewState extends State<AddEditWarrantyView> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                CustomTextField(
-                  label: 'Warranty Name *',
-                  controller: _nameCtrl,
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-                ),
-                const SizedBox(height: 12),
-                CustomTextField(
-                  label: 'Warranty Provider *',
-                  controller: _providerCtrl,
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-                ),
-                const SizedBox(height: 12),
                 CustomDropdown<String>(
-                  label: 'Warranty Type *',
+                  label: 'Warranty Type',
+                  isRequired: true,
                   value: _warrantyType,
                   items: AppConstants.warrantyTypes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
                   onChanged: (v) {
                     if (v != null) {
                       setState(() {
                         _warrantyType = v;
+                        if (!_nameManuallyEdited || _nameCtrl.text.trim().isEmpty) {
+                          _nameCtrl.text = v;
+                        }
+                        if (!_coverageManuallyEdited || _coverageCtrl.text.trim().isEmpty) {
+                          _coverageCtrl.text = _defaultCoverageForType(v);
+                        }
                         if (_editRec == null) {
                           final start = DateTime.tryParse(_startDateCtrl.text.trim()) ?? DateTime.now();
                           if (v == 'Federal Emissions Warranty') {
@@ -275,46 +275,122 @@ class _AddEditWarrantyViewState extends State<AddEditWarrantyView> {
                   CustomTextField(label: 'Custom Type', controller: _customTypeCtrl),
                 ],
                 const SizedBox(height: 12),
-                CustomTextField(label: 'Reference Number (Optional)', controller: _refCtrl),
+                CustomTextField(
+                  label: 'Warranty Name',
+                  isRequired: true,
+                  hint: 'Auto-fills from type or customize',
+                  controller: _nameCtrl,
+                  onChanged: (v) => _nameManuallyEdited = v.trim().isNotEmpty,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                ),
+                const SizedBox(height: 12),
+                CustomTextField(
+                  label: 'Warranty Provider',
+                  isRequired: true,
+                  hint: 'e.g. Manufacturer OEM, Dealer Extended, Service Plan',
+                  controller: _providerCtrl,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                ),
               ],
             ),
             const SizedBox(height: 14),
             FormSectionCard(
-              title: 'Terms, Coverage & Document',
+              title: 'Term Dates & Coverage',
               icon: Icons.verified_outlined,
               iconColor: AppColors.success,
               children: [
                 Row(
                   children: [
                     Expanded(
-                      child: CustomTextField(
-                        label: 'Start Date *',
-                        controller: _startDateCtrl,
-                        readOnly: true,
-                        onTap: () => _pickDate(_startDateCtrl),
+                      child: SmartDateField(
+                        label: 'Start Date',
+                        isoController: _startDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2060),
+                        isRequired: true,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: CustomTextField(
-                        label: 'Expiry Date *',
-                        controller: _expiryDateCtrl,
-                        readOnly: true,
-                        onTap: () => _pickDate(_expiryDateCtrl),
+                      child: SmartDateField(
+                        label: 'Expiry Date',
+                        isoController: _expiryDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2060),
+                        isRequired: true,
                       ),
                     ),
                   ],
+                ),
+                QuickSuggestionChips(
+                  options: [
+                    (years: 3, miles: 36000),
+                    (years: 5, miles: 60000),
+                    (years: 8, miles: 80000),
+                    (years: 8, miles: 100000),
+                  ].map((p) {
+                    return QuickChipOption(
+                      label: '${p.years} Yr / ${p.miles ~/ 1000}k',
+                      selected: _durationCtrl.text.trim() == '${p.years} Years' &&
+                          _mileageLimitCtrl.text.trim() == '${p.miles}',
+                      onTap: () {
+                        final start = DateTime.tryParse(_startDateCtrl.text.trim()) ?? DateTime.now();
+                        setState(() {
+                          _durationCtrl.text = '${p.years} Years';
+                          _mileageLimitCtrl.text = '${p.miles}';
+                          _expiryDateCtrl.text = AppFormatters.dateToIso(
+                            DateTime(start.year + p.years, start.month, start.day),
+                          );
+                        });
+                      },
+                    );
+                  }).toList(),
                 ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: CustomTextField(
-                        label: 'Duration *',
+                        label: 'Duration',
+                        isRequired: true,
                         controller: _durationCtrl,
                         validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                       ),
                     ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: CustomTextField(
+                        label: 'Mileage Limit (${_mileageUnit == 'Kilometers' ? 'km' : 'mi'})',
+                        hint: 'e.g. 60000',
+                        controller: _mileageLimitCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        validator: (v) => AppValidators.optionalPositiveNumber(v, 'Mileage limit'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                CustomTextField(
+                  label: 'Coverage Description',
+                  isRequired: true,
+                  controller: _coverageCtrl,
+                  maxLines: 2,
+                  onChanged: (v) => _coverageManuallyEdited = v.trim().isNotEmpty,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            OptionalFormSection(
+              title: 'Cost, Odometer & Document (Optional)',
+              subtitle: 'Reference #, status, cost, current odometer & PDF',
+              icon: Icons.tune_rounded,
+              iconColor: AppColors.accent,
+              initiallyExpanded: hasOptionalExtras,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: CustomTextField(label: 'Reference Number', controller: _refCtrl)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: CustomDropdown<String>(
@@ -332,19 +408,18 @@ class _AddEditWarrantyViewState extends State<AddEditWarrantyView> {
                 Row(
                   children: [
                     Expanded(
-                      flex: 3,
                       child: CustomTextField(
-                        label: 'Mileage Limit (Opt)',
-                        controller: _mileageLimitCtrl,
+                        label: 'Current Odometer (${AppFormatters.distanceUnit})',
+                        hint: '0',
+                        controller: _currOdoCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        validator: (v) => AppValidators.optionalPositiveNumber(v, 'Mileage limit'),
+                        validator: (v) => AppValidators.optionalPositiveNumber(v, 'Odometer'),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      flex: 2,
                       child: CustomDropdown<String>(
-                        label: 'Unit',
+                        label: 'Mileage Unit',
                         value: _mileageUnit,
                         items: const [
                           DropdownMenuItem(value: 'Miles', child: Text('Miles')),
@@ -359,21 +434,8 @@ class _AddEditWarrantyViewState extends State<AddEditWarrantyView> {
                 ),
                 const SizedBox(height: 12),
                 CustomTextField(
-                  label: 'Current Odometer (${AppFormatters.distanceUnit})',
-                  controller: _currOdoCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  validator: (v) => AppValidators.optionalPositiveNumber(v, 'Odometer'),
-                ),
-                const SizedBox(height: 12),
-                CustomTextField(
-                  label: 'Coverage Description *',
-                  controller: _coverageCtrl,
-                  maxLines: 2,
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-                ),
-                const SizedBox(height: 12),
-                CustomTextField(
-                  label: 'Warranty Cost (${AppFormatters.currencySymbol}, Optional)',
+                  label: 'Warranty Cost (${AppFormatters.currencySymbol})',
+                  hint: '0.00',
                   controller: _costCtrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   validator: (v) => AppValidators.optionalPositiveNumber(v, 'Cost'),
@@ -391,7 +453,7 @@ class _AddEditWarrantyViewState extends State<AddEditWarrantyView> {
                   onChanged: (p) => setState(() => _docPath = p),
                 ),
                 const SizedBox(height: 12),
-                CustomTextField(label: 'Notes (Optional)', controller: _notesCtrl, maxLines: 2),
+                CustomTextField(label: 'Notes', controller: _notesCtrl, maxLines: 2),
               ],
             ),
             const SizedBox(height: 20),

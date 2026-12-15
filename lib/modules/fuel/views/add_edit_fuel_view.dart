@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:usa_gas_price/routes/app_routes.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_card.dart';
@@ -64,12 +64,11 @@ class _AddEditFuelViewState extends State<AddEditFuelView> {
     final controller = Get.find<FuelController>();
 
     _selectedVehicleId = editRecord?.vehicleId ??
-        widget.initialVehicleId ??
-        passedArgs?['vehicleId'] ??
-        (controller.activeVehicles.isNotEmpty
-            ? (controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ??
-                controller.activeVehicles.first.id)
-            : null);
+        resolveDefaultVehicleId(
+          controller.activeVehicles,
+          explicitVehicleId: widget.initialVehicleId ?? passedArgs?['vehicleId'],
+          controllerFilterVehicleId: controller.selectedVehicleFilter.value,
+        );
 
     if (editRecord != null) {
       _fuelDate = DateTime.tryParse(editRecord.fuelDate) ?? DateTime.now();
@@ -116,9 +115,20 @@ class _AddEditFuelViewState extends State<AddEditFuelView> {
     _stationLocationController = TextEditingController(text: editRecord?.fuelStationLocation ?? '');
     _notesController = TextEditingController(text: editRecord?.notes ?? '');
 
+    if (editRecord == null && _selectedVehicleId != null) {
+      final lastRecord = _latestRecordForVehicle(controller, _selectedVehicleId!);
+      if (lastRecord != null) {
+        if ((lastRecord.fuelStationName?.isNotEmpty ?? false)) {
+          _stationNameController.text = lastRecord.fuelStationName!;
+        }
+        if (lastRecord.fuelGrade != null && AppConstants.fuelGrades.contains(lastRecord.fuelGrade)) {
+          _selectedFuelGrade = lastRecord.fuelGrade;
+        }
+      }
+    }
+
     _expandOptional = editRecord != null &&
-        ((editRecord.fuelStationName?.isNotEmpty ?? false) ||
-            (editRecord.fuelStationLocation?.isNotEmpty ?? false) ||
+        ((editRecord.fuelStationLocation?.isNotEmpty ?? false) ||
             editRecord.receiptPath != null ||
             (editRecord.notes?.isNotEmpty ?? false));
 
@@ -152,15 +162,36 @@ class _AddEditFuelViewState extends State<AddEditFuelView> {
     super.dispose();
   }
 
-  void _onQuantityOrPriceChanged() {
+  FuelRecordModel? _latestRecordForVehicle(FuelController controller, String vehicleId) {
+    return controller.fuelRecords.firstWhereOrNull((r) => r.vehicleId == vehicleId);
+  }
+
+  void _onQuantityChanged() {
     if (_isCalculating) return;
     _isCalculating = true;
-
     final qty = double.tryParse(_quantityController.text.trim()) ?? 0.0;
     final price = double.tryParse(_pricePerUnitController.text.trim()) ?? 0.0;
+    final total = double.tryParse(_totalCostController.text.trim()) ?? 0.0;
 
     if (qty > 0 && price > 0) {
       _totalCostController.text = (qty * price).toStringAsFixed(2);
+    } else if (qty > 0 && total > 0) {
+      _pricePerUnitController.text = (total / qty).toStringAsFixed(3);
+    }
+    _isCalculating = false;
+  }
+
+  void _onPriceChanged() {
+    if (_isCalculating) return;
+    _isCalculating = true;
+    final qty = double.tryParse(_quantityController.text.trim()) ?? 0.0;
+    final price = double.tryParse(_pricePerUnitController.text.trim()) ?? 0.0;
+    final total = double.tryParse(_totalCostController.text.trim()) ?? 0.0;
+
+    if (qty > 0 && price > 0) {
+      _totalCostController.text = (qty * price).toStringAsFixed(2);
+    } else if (price > 0 && total > 0) {
+      _quantityController.text = (total / price).toStringAsFixed(2);
     }
     _isCalculating = false;
   }
@@ -168,29 +199,16 @@ class _AddEditFuelViewState extends State<AddEditFuelView> {
   void _onTotalCostChanged(String val) {
     if (_isCalculating) return;
     _isCalculating = true;
-
     final total = double.tryParse(val.trim()) ?? 0.0;
     final qty = double.tryParse(_quantityController.text.trim()) ?? 0.0;
+    final price = double.tryParse(_pricePerUnitController.text.trim()) ?? 0.0;
 
     if (total > 0 && qty > 0) {
       _pricePerUnitController.text = (total / qty).toStringAsFixed(3);
+    } else if (total > 0 && price > 0) {
+      _quantityController.text = (total / price).toStringAsFixed(2);
     }
     _isCalculating = false;
-  }
-
-  Future<void> _selectDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _fuelDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
-    );
-    if (picked != null && mounted) {
-      setState(() {
-        _fuelDate = picked;
-        _dateController.text = AppFormatters.date(picked);
-      });
-    }
   }
 
   Future<void> _submitForm() async {
@@ -251,8 +269,13 @@ class _AddEditFuelViewState extends State<AddEditFuelView> {
           final vehicles = controller.activeVehicles;
           if ((_selectedVehicleId == null || !vehicles.any((v) => v.id == _selectedVehicleId)) &&
               vehicles.isNotEmpty) {
-            final match = vehicles.firstWhereOrNull((v) => v.isDefault) ?? vehicles.first;
-            _selectedVehicleId = match.id;
+            final resolvedId = resolveDefaultVehicleId(
+              vehicles,
+              explicitVehicleId: widget.initialVehicleId,
+              controllerFilterVehicleId: controller.selectedVehicleFilter.value,
+            );
+            _selectedVehicleId = resolvedId;
+            final match = vehicles.firstWhereOrNull((v) => v.id == resolvedId) ?? vehicles.first;
             if (_odometerController.text.isEmpty && match.currentOdometer > 0) {
               _odometerController.text = match.currentOdometer.toStringAsFixed(0);
             }
@@ -264,36 +287,22 @@ class _AddEditFuelViewState extends State<AddEditFuelView> {
           }
           final validVehicleValue =
               vehicles.any((v) => v.id == _selectedVehicleId) ? _selectedVehicleId : null;
+          final lastRecord = (!isEditing && validVehicleValue != null)
+              ? _latestRecordForVehicle(controller, validVehicleValue)
+              : null;
+          final now = DateTime.now();
+          final recentStations = <String>{
+            if (lastRecord?.fuelStationName?.isNotEmpty ?? false) lastRecord!.fuelStationName!,
+            ...AppConstants.usFuelStations,
+          }.take(7).toList();
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 36),
             children: [
-              if (vehicles.isEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.info_outline_rounded, color: AppColors.warning),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          'No active vehicles found. Add a vehicle before logging fuel.',
-                          style: TextStyle(fontSize: 12.5),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => Get.toNamed(AppRoutes.addVehicle),
-                        child: const Text('Add Vehicle'),
-                      ),
-                    ],
-                  ),
+              if (vehicles.isEmpty)
+                EmptyVehicleBanner(
+                  message: 'No active vehicles found. Add a vehicle before logging fuel.',
+                  onVehicleAdded: () => controller.loadVehicles(),
                 ),
-              ],
 
               FormSectionCard(
                 title: 'Refueling Entry',
@@ -335,39 +344,44 @@ class _AddEditFuelViewState extends State<AddEditFuelView> {
                     validator: (v) => v == null ? 'Please select a vehicle' : null,
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Date',
-                          controller: _dateController,
-                          readOnly: true,
-                          onTap: _selectDate,
-                          isRequired: true,
-                          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Odometer',
-                          hint: 'e.g. 45200',
-                          controller: _odometerController,
-                          isRequired: true,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d*'))],
-                          validator: (v) =>
-                              AppValidators.positiveNumber(v, 'Odometer', allowZero: false),
-                          suffixIcon: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-                            child: Text(
-                              AppFormatters.distanceUnit,
-                              style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextMuted(context)),
-                            ),
-                          ),
-                        ),
-                      ),
+                  SmartDateField(
+                    label: 'Date',
+                    value: _fuelDate,
+                    firstDate: DateTime(2000),
+                    lastDate: now,
+                    isRequired: true,
+                    quickDates: [
+                      (label: 'Today', date: now),
+                      (label: 'Yesterday', date: now.subtract(const Duration(days: 1))),
                     ],
+                    onChanged: (picked) {
+                      if (picked != null) {
+                        setState(() {
+                          _fuelDate = picked;
+                          _dateController.text = AppFormatters.date(picked);
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  CustomTextField(
+                    label: 'Odometer',
+                    hint: lastRecord != null
+                        ? 'Prev: ${lastRecord.odometer.toStringAsFixed(0)}'
+                        : 'e.g. 45200',
+                    controller: _odometerController,
+                    isRequired: true,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d*'))],
+                    validator: (v) =>
+                        AppValidators.positiveNumber(v, 'Odometer', allowZero: false),
+                    suffixIcon: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+                      child: Text(
+                        AppFormatters.distanceUnit,
+                        style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextMuted(context)),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -380,7 +394,7 @@ class _AddEditFuelViewState extends State<AddEditFuelView> {
                           isRequired: true,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d*'))],
-                          onChanged: (_) => _onQuantityOrPriceChanged(),
+                          onChanged: (_) => _onQuantityChanged(),
                           validator: (v) =>
                               AppValidators.positiveNumber(v, 'Quantity', allowZero: false),
                         ),
@@ -394,7 +408,7 @@ class _AddEditFuelViewState extends State<AddEditFuelView> {
                           isRequired: true,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d*'))],
-                          onChanged: (_) => _onQuantityOrPriceChanged(),
+                          onChanged: (_) => _onPriceChanged(),
                           validator: (v) =>
                               AppValidators.positiveNumber(v, 'Price per unit', allowZero: false),
                           prefixIcon: Padding(
@@ -408,10 +422,23 @@ class _AddEditFuelViewState extends State<AddEditFuelView> {
                       ),
                     ],
                   ),
+                  if (lastRecord != null && _pricePerUnitController.text.trim().isEmpty)
+                    QuickSuggestionChips(
+                      options: [
+                        QuickChipOption(
+                          label: 'Last price: ${AppFormatters.currency(lastRecord.pricePerUnit)}',
+                          icon: Icons.history_rounded,
+                          onTap: () => setState(() {
+                            _pricePerUnitController.text = lastRecord.pricePerUnit.toStringAsFixed(3);
+                            _onPriceChanged();
+                          }),
+                        ),
+                      ],
+                    ),
                   const SizedBox(height: 12),
                   CustomTextField(
                     label: 'Total Cost',
-                    hint: '0.00',
+                    hint: 'Auto-calculated or enter pump total',
                     controller: _totalCostController,
                     isRequired: true,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -425,6 +452,25 @@ class _AddEditFuelViewState extends State<AddEditFuelView> {
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  CustomTextField(
+                    label: 'Station / Brand (Optional)',
+                    hint: 'e.g. Neighborhood Gas, Warehouse Fuel, EV Charger',
+                    controller: _stationNameController,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  QuickSuggestionChips(
+                    options: recentStations
+                        .map(
+                          (st) => QuickChipOption(
+                            label: st,
+                            selected: _stationNameController.text.trim().toLowerCase() ==
+                                st.toLowerCase(),
+                            onTap: () => setState(() => _stationNameController.text = st),
+                          ),
+                        )
+                        .toList(),
                   ),
                   const SizedBox(height: 14),
                   CustomDropdown<String>(
@@ -561,38 +607,10 @@ class _AddEditFuelViewState extends State<AddEditFuelView> {
                       },
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: CustomTextField(
-                            label: 'Station Name',
-                            hint: 'e.g. Costco, Shell, Chevron, Tesla',
-                            controller: _stationNameController,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: CustomTextField(
-                            label: 'Location',
-                            hint: 'e.g. City / Highway Exit',
-                            controller: _stationLocationController,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: AppConstants.usFuelStations
-                          .map(
-                            (st) => ActionChip(
-                              label: Text(st, style: const TextStyle(fontSize: 11.5)),
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () => setState(() => _stationNameController.text = st),
-                            ),
-                          )
-                          .toList(),
+                    CustomTextField(
+                      label: 'Station Location',
+                      hint: 'e.g. City / Highway Exit',
+                      controller: _stationLocationController,
                     ),
                     const SizedBox(height: 12),
                     AttachmentPickerWidget(

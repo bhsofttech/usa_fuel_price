@@ -90,7 +90,7 @@ class _PartListViewState extends State<PartListView> {
               final selectedCat = controller.selectedCategoryFilter.value;
               return ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 itemCount: cats.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
@@ -132,7 +132,7 @@ class _PartListViewState extends State<PartListView> {
                 );
               }
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                 itemCount: controller.parts.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (ctx, idx) {

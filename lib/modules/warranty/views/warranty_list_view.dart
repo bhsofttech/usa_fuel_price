@@ -103,7 +103,7 @@ class _WarrantyListViewState extends State<WarrantyListView> {
                 );
               }
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                 itemCount: controller.warranties.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (ctx, idx) {

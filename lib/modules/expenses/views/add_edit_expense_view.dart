@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:usa_gas_price/routes/app_routes.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_card.dart';
@@ -51,22 +51,23 @@ class _AddEditExpenseViewState extends State<AddEditExpenseView> {
   List<PaymentMethodModel> _paymentMethods = [];
   bool _isSaving = false;
   bool _expandOptional = false;
+  bool _titleManuallyEdited = false;
 
   @override
   void initState() {
     super.initState();
     final editExp = widget.expenseToEdit ?? (Get.arguments is ExpenseModel ? Get.arguments as ExpenseModel : null);
     final passedArgs = Get.arguments is Map ? Get.arguments as Map : null;
+    _titleManuallyEdited = editExp != null;
 
     final controller = Get.find<ExpenseController>();
 
     _selectedVehicleId = editExp?.vehicleId ??
-        widget.initialVehicleId ??
-        passedArgs?['vehicleId'] ??
-        (controller.activeVehicles.isNotEmpty
-            ? (controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ??
-                controller.activeVehicles.first.id)
-            : null);
+        resolveDefaultVehicleId(
+          controller.activeVehicles,
+          explicitVehicleId: widget.initialVehicleId ?? passedArgs?['vehicleId'],
+          controllerFilterVehicleId: controller.selectedVehicleFilter.value,
+        );
 
     _titleController = TextEditingController(text: editExp?.title ?? '');
     _amountController = TextEditingController(text: editExp != null ? editExp.amount.toStringAsFixed(2) : '');
@@ -114,6 +115,9 @@ class _AddEditExpenseViewState extends State<AddEditExpenseView> {
           } else if (!isEditing) {
             _selectedCategoryId = catList.first.id;
             _selectedCategoryName = catList.first.name;
+            if (!_titleManuallyEdited && _titleController.text.trim().isEmpty) {
+              _titleController.text = catList.first.name;
+            }
           }
         }
 
@@ -137,22 +141,10 @@ class _AddEditExpenseViewState extends State<AddEditExpenseView> {
     super.dispose();
   }
 
-  Future<void> _selectDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _expenseDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
-    );
-    if (picked != null && mounted) {
-      setState(() {
-        _expenseDate = picked;
-        _dateController.text = AppFormatters.date(picked);
-      });
-    }
-  }
-
   Future<void> _submitForm() async {
+    if (_titleController.text.trim().isEmpty && _selectedCategoryName != null) {
+      _titleController.text = _selectedCategoryName!;
+    }
     if (!_formKey.currentState!.validate()) return;
     if (_selectedVehicleId == null) {
       AppFeedback.showWarning('Please add or select a vehicle first.');
@@ -204,41 +196,24 @@ class _AddEditExpenseViewState extends State<AddEditExpenseView> {
           final vehicles = controller.activeVehicles;
           if ((_selectedVehicleId == null || !vehicles.any((v) => v.id == _selectedVehicleId)) &&
               vehicles.isNotEmpty) {
-            final match = vehicles.firstWhereOrNull((v) => v.isDefault) ?? vehicles.first;
-            _selectedVehicleId = match.id;
+            _selectedVehicleId = resolveDefaultVehicleId(
+              vehicles,
+              explicitVehicleId: widget.initialVehicleId,
+              controllerFilterVehicleId: controller.selectedVehicleFilter.value,
+            );
           }
           final validVehicleValue =
               vehicles.any((v) => v.id == _selectedVehicleId) ? _selectedVehicleId : null;
+          final now = DateTime.now();
+          final recentVendors = controller.vendors.where((v) => v.trim().isNotEmpty).take(6).toList();
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 36),
             children: [
-              if (vehicles.isEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.info_outline_rounded, color: AppColors.warning),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          'No active vehicles found. Add a vehicle before logging expenses.',
-                          style: TextStyle(fontSize: 12.5),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => Get.toNamed(AppRoutes.addVehicle),
-                        child: const Text('Add Vehicle'),
-                      ),
-                    ],
-                  ),
+              if (vehicles.isEmpty)
+                EmptyVehicleBanner(
+                  message: 'No active vehicles found. Add a vehicle before logging expenses.',
+                  onVehicleAdded: () => controller.loadVehicles(),
                 ),
-              ],
 
               FormSectionCard(
                 title: 'Expense Details',
@@ -254,14 +229,6 @@ class _AddEditExpenseViewState extends State<AddEditExpenseView> {
                     onChanged: (val) => setState(() => _selectedVehicleId = val),
                     isRequired: true,
                     validator: (v) => v == null ? 'Please select a vehicle' : null,
-                  ),
-                  const SizedBox(height: 12),
-                  CustomTextField(
-                    label: 'Expense Title',
-                    hint: 'e.g. Car Wash, Insurance Renewal, Toll',
-                    controller: _titleController,
-                    isRequired: true,
-                    validator: (v) => AppValidators.required(v, 'Expense title'),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -287,6 +254,9 @@ class _AddEditExpenseViewState extends State<AddEditExpenseView> {
                               _selectedCategoryId = val;
                               _selectedCategoryName =
                                   _categories.firstWhereOrNull((c) => c.id == val)?.name;
+                              if (!_titleManuallyEdited && _selectedCategoryName != null) {
+                                _titleController.text = _selectedCategoryName!;
+                              }
                             });
                           },
                           isRequired: true,
@@ -315,12 +285,57 @@ class _AddEditExpenseViewState extends State<AddEditExpenseView> {
                   ),
                   const SizedBox(height: 12),
                   CustomTextField(
-                    label: 'Date',
-                    controller: _dateController,
-                    readOnly: true,
-                    onTap: _selectDate,
+                    label: 'Expense Title',
+                    hint: 'Auto-fills from category or type custom title',
+                    controller: _titleController,
                     isRequired: true,
-                    suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+                    onChanged: (val) => _titleManuallyEdited = val.trim().isNotEmpty,
+                    validator: (v) => AppValidators.required(v, 'Expense title'),
+                  ),
+                  if (!isEditing)
+                    QuickSuggestionChips(
+                      options: ['Car Wash', 'Tolls', 'Parking', 'Detailing', 'Registration']
+                          .map(
+                            (preset) => QuickChipOption(
+                              label: preset,
+                              selected: _titleController.text.trim().toLowerCase() ==
+                                  preset.toLowerCase(),
+                              onTap: () {
+                                setState(() {
+                                  _titleController.text = preset;
+                                  _titleManuallyEdited = true;
+                                  final matchedCat = _categories.firstWhereOrNull(
+                                    (c) => c.name.toLowerCase().contains(preset.toLowerCase().split(' ').first),
+                                  );
+                                  if (matchedCat != null) {
+                                    _selectedCategoryId = matchedCat.id;
+                                    _selectedCategoryName = matchedCat.name;
+                                  }
+                                });
+                              },
+                            ),
+                          )
+                          .toList(),
+                    ),
+                  const SizedBox(height: 12),
+                  SmartDateField(
+                    label: 'Date',
+                    value: _expenseDate,
+                    firstDate: DateTime(2000),
+                    lastDate: now,
+                    isRequired: true,
+                    quickDates: [
+                      (label: 'Today', date: now),
+                      (label: 'Yesterday', date: now.subtract(const Duration(days: 1))),
+                    ],
+                    onChanged: (picked) {
+                      if (picked != null) {
+                        setState(() {
+                          _expenseDate = picked;
+                          _dateController.text = AppFormatters.date(picked);
+                        });
+                      }
+                    },
                   ),
                 ],
               ),
@@ -375,33 +390,40 @@ class _AddEditExpenseViewState extends State<AddEditExpenseView> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: CustomTextField(
-                            label: 'Vendor / Provider',
-                            hint: 'e.g. Local Auto Shop',
-                            controller: _vendorController,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: CustomDropdown<String>(
-                            label: 'Payment Method',
-                            value: _selectedPaymentMethodId,
-                            items: _paymentMethods.map((m) {
-                              return DropdownMenuItem(value: m.id, child: Text(m.name));
-                            }).toList(),
-                            onChanged: (val) {
-                              setState(() {
-                                _selectedPaymentMethodId = val;
-                                _selectedPaymentMethodName =
-                                    _paymentMethods.firstWhereOrNull((m) => m.id == val)?.name;
-                              });
-                            },
-                          ),
-                        ),
-                      ],
+                    CustomTextField(
+                      label: 'Vendor / Provider',
+                      hint: 'e.g. Local Auto Shop',
+                      controller: _vendorController,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    if (recentVendors.isNotEmpty)
+                      QuickSuggestionChips(
+                        caption: 'Recent Vendors',
+                        options: recentVendors
+                            .map(
+                              (v) => QuickChipOption(
+                                label: v,
+                                selected: _vendorController.text.trim().toLowerCase() ==
+                                    v.toLowerCase(),
+                                onTap: () => setState(() => _vendorController.text = v),
+                              ),
+                            )
+                            .toList(),
+                      ),
+                    const SizedBox(height: 12),
+                    CustomDropdown<String>(
+                      label: 'Payment Method',
+                      value: _selectedPaymentMethodId,
+                      items: _paymentMethods.map((m) {
+                        return DropdownMenuItem(value: m.id, child: Text(m.name));
+                      }).toList(),
+                      onChanged: (val) {
+                        setState(() {
+                          _selectedPaymentMethodId = val;
+                          _selectedPaymentMethodName =
+                              _paymentMethods.firstWhereOrNull((m) => m.id == val)?.name;
+                        });
+                      },
                     ),
                     const SizedBox(height: 12),
                     AttachmentPickerWidget(

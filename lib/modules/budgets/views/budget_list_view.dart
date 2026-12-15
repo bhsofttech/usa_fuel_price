@@ -40,16 +40,25 @@ class _BudgetListViewState extends State<BudgetListView> {
   }
 
   Future<void> _showAddEditBudgetDialog(BudgetController controller, {VehicleBudgetModel? existing}) async {
-    final nameCtrl = TextEditingController(text: existing?.budgetName ?? '');
-    final amtCtrl = TextEditingController(text: existing != null ? existing.budgetAmount.toStringAsFixed(2) : '');
+    var bType = existing?.budgetType ?? AppConstants.budgetTypes.first;
+    var cat = existing?.expenseCategory ?? AppConstants.budgetCategories.first;
+    var nameManuallyEdited = existing != null;
+    final nameCtrl = TextEditingController(
+      text: existing?.budgetName ?? '$cat - $bType',
+    );
+    final amtCtrl = TextEditingController(
+      text: existing != null && existing.budgetAmount > 0 ? existing.budgetAmount.toStringAsFixed(2) : '',
+    );
     final notesCtrl = TextEditingController(text: existing?.notes ?? '');
     String? vehId = (existing?.vehicleId != null &&
             (controller.activeVehicles.any((v) => v.id == existing!.vehicleId) ||
                 controller.allVehicles.any((v) => v.id == existing!.vehicleId)))
         ? existing!.vehicleId
-        : null;
-    var bType = existing?.budgetType ?? AppConstants.budgetTypes.first;
-    var cat = existing?.expenseCategory ?? AppConstants.budgetCategories.first;
+        : (controller.selectedVehicleFilter.value != 'all' &&
+                (controller.activeVehicles.any((v) => v.id == controller.selectedVehicleFilter.value) ||
+                    controller.allVehicles.any((v) => v.id == controller.selectedVehicleFilter.value)))
+            ? controller.selectedVehicleFilter.value
+            : null;
     final now = DateTime.now();
     final defaults = _datesForBudgetType(bType, now);
     var startDate = existing?.startDate ?? defaults.start;
@@ -57,6 +66,12 @@ class _BudgetListViewState extends State<BudgetListView> {
     String? nameError;
     String? amtError;
     final vehChoices = controller.activeVehicles.isNotEmpty ? controller.activeVehicles : controller.allVehicles;
+
+    void syncAutoName() {
+      if (!nameManuallyEdited) {
+        nameCtrl.text = '$cat - $bType';
+      }
+    }
 
     await showDialog(
       context: context,
@@ -66,28 +81,27 @@ class _BudgetListViewState extends State<BudgetListView> {
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextField(
-                  controller: nameCtrl,
-                  decoration: InputDecoration(labelText: 'Budget Name *', errorText: nameError),
-                  onChanged: (_) {
-                    if (nameError != null) setS(() => nameError = null);
+                DropdownButtonFormField<String>(
+                  key: ValueKey('cat_$cat'),
+                  initialValue: cat,
+                  decoration: const InputDecoration(labelText: 'Expense Category'),
+                  items: AppConstants.budgetCategories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+                  onChanged: (v) {
+                    if (v != null) {
+                      setS(() {
+                        cat = v;
+                        syncAutoName();
+                      });
+                    }
                   },
                 ),
                 const SizedBox(height: 8),
-                DropdownButtonFormField<String?>(
-                  initialValue: vehId,
-                  decoration: const InputDecoration(labelText: 'Vehicle Scope'),
-                  items: [
-                    const DropdownMenuItem<String?>(value: null, child: Text('All Vehicles (Overall)')),
-                    ...vehChoices.map((v) => DropdownMenuItem<String?>(value: v.id, child: Text(v.name))),
-                  ],
-                  onChanged: (v) => setS(() => vehId = v),
-                ),
-                const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
+                  key: ValueKey('type_$bType'),
                   initialValue: bType,
-                  decoration: const InputDecoration(labelText: 'Budget Type'),
+                  decoration: const InputDecoration(labelText: 'Budget Period'),
                   items: AppConstants.budgetTypes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
                   onChanged: (v) {
                     if (v != null) {
@@ -98,9 +112,34 @@ class _BudgetListViewState extends State<BudgetListView> {
                           startDate = range.start;
                           endDate = range.end;
                         }
+                        syncAutoName();
                       });
                     }
                   },
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: nameCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Budget Name *',
+                    hintText: 'Auto-fills from Category & Period',
+                    errorText: nameError,
+                  ),
+                  onChanged: (v) {
+                    nameManuallyEdited = v.trim().isNotEmpty;
+                    if (nameError != null) setS(() => nameError = null);
+                  },
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String?>(
+                  key: ValueKey('veh_$vehId'),
+                  initialValue: vehId,
+                  decoration: const InputDecoration(labelText: 'Vehicle Scope'),
+                  items: [
+                    const DropdownMenuItem<String?>(value: null, child: Text('All Vehicles (Overall)')),
+                    ...vehChoices.map((v) => DropdownMenuItem<String?>(value: v.id, child: Text(v.name))),
+                  ],
+                  onChanged: (v) => setS(() => vehId = v),
                 ),
                 const SizedBox(height: 8),
                 Row(
@@ -147,25 +186,31 @@ class _BudgetListViewState extends State<BudgetListView> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                DropdownButtonFormField<String>(
-                  initialValue: cat,
-                  decoration: const InputDecoration(labelText: 'Expense Category'),
-                  items: AppConstants.budgetCategories.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
-                  onChanged: (v) {
-                    if (v != null) setS(() => cat = v);
-                  },
-                ),
-                const SizedBox(height: 8),
                 TextField(
                   controller: amtCtrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
                     labelText: 'Budget Amount (${AppFormatters.currencySymbol}) *',
+                    hintText: '0.00',
                     errorText: amtError,
                   ),
                   onChanged: (_) {
                     if (amtError != null) setS(() => amtError = null);
                   },
+                ),
+                QuickSuggestionChips(
+                  options: ['100', '250', '500', '1000']
+                      .map(
+                        (a) => QuickChipOption(
+                          label: '${AppFormatters.currencySymbol}$a',
+                          selected: amtCtrl.text.trim() == a,
+                          onTap: () => setS(() {
+                            amtCtrl.text = a;
+                            amtError = null;
+                          }),
+                        ),
+                      )
+                      .toList(),
                 ),
                 const SizedBox(height: 8),
                 TextField(controller: notesCtrl, decoration: const InputDecoration(labelText: 'Notes (Opt)')),
@@ -178,8 +223,7 @@ class _BudgetListViewState extends State<BudgetListView> {
               onPressed: () async {
                 final amt = double.tryParse(amtCtrl.text.trim()) ?? 0;
                 if (nameCtrl.text.trim().isEmpty) {
-                  setS(() => nameError = 'Budget name is required');
-                  return;
+                  nameCtrl.text = '$cat - $bType';
                 }
                 if (amt <= 0) {
                   setS(() => amtError = 'Enter an amount greater than 0');
@@ -274,7 +318,7 @@ class _BudgetListViewState extends State<BudgetListView> {
         title: const Text('Expense Budgets'),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 6),
             child: InkWell(
               onTap: () => _showAlertSettingsDialog(controller),
               borderRadius: BorderRadius.circular(12),
@@ -294,7 +338,7 @@ class _BudgetListViewState extends State<BudgetListView> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+            padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
             child: Obx(() {
               final vehicles = controller.activeVehicles;
               final currentValue = vehicles.any((v) => v.id == controller.selectedVehicleFilter.value)
@@ -354,7 +398,7 @@ class _BudgetListViewState extends State<BudgetListView> {
                 );
               }
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                 itemCount: controller.budgets.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (ctx, idx) {

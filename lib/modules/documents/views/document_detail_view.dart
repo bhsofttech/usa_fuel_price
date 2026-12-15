@@ -76,7 +76,7 @@ class DocumentDetailView extends StatelessWidget {
           ],
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 28),
           children: [
             HeroBannerCard(
               title: doc.title,

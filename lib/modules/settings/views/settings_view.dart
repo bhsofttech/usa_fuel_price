@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:usa_gas_price/routes/app_routes.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_constants.dart';
 import '../../../core/widgets/custom_card.dart';
 import '../../../core/widgets/modern_ui_components.dart';
 import '../../../core/widgets/section_header.dart';
@@ -278,6 +277,16 @@ class _SettingsViewState extends State<SettingsView> {
         route: AppRoutes.categoryManagement,
         refreshStats: true,
       ),
+      _MenuEntry(
+        section: 'App Settings & Data',
+        title: 'Data Management & Backup',
+        subtitle: 'JSON backup, restore, and CSV export',
+        icon: Icons.backup_rounded,
+        color: AppColors.success,
+        lightBg: AppColors.successLight,
+        route: AppRoutes.dataManagement,
+        refreshStats: true,
+      ),
     ];
 
     final filtered = _query.isEmpty
@@ -299,7 +308,7 @@ class _SettingsViewState extends State<SettingsView> {
         title: const Text('More & Settings'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 36),
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 36),
         children: [
           SearchFilterBar(
             controller: _searchCtrl,

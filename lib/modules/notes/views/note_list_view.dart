@@ -33,7 +33,7 @@ class _NoteListViewState extends State<NoteListView> {
         title: const Text('Vehicle Notes & Log'),
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 12),
+            margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
               color: AppColors.adaptiveSurface(context),
               borderRadius: BorderRadius.circular(12),
@@ -85,7 +85,7 @@ class _NoteListViewState extends State<NoteListView> {
               final selectedCategory = controller.selectedCategoryFilter.value;
               return ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 itemCount: cats.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (_, idx) {
@@ -105,7 +105,7 @@ class _NoteListViewState extends State<NoteListView> {
             final activeTag = controller.selectedTagFilter.value;
             if (activeTag.isEmpty) return const SizedBox.shrink();
             return Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              padding: const EdgeInsets.fromLTRB(6, 4, 6, 4),
               child: Row(
                 children: [
                   InputChip(
@@ -150,7 +150,7 @@ class _NoteListViewState extends State<NoteListView> {
               }
 
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                 itemCount: controller.notes.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (ctx, index) {

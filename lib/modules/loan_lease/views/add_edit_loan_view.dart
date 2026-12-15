@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/constants/app_colors.dart';
@@ -6,13 +7,13 @@ import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_dropdown.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/loan_lease_model.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/loan_lease_controller.dart';
 
 class AddEditLoanView extends StatefulWidget {
@@ -48,6 +49,8 @@ class _AddEditLoanViewState extends State<AddEditLoanView> {
   String? _docPath;
   bool _enableReminder = true;
   bool _isSaving = false;
+  bool _monthlyManuallyEdited = false;
+  bool _endDateManuallyEdited = false;
   VehicleLoanModel? _editRec;
 
   @override
@@ -55,15 +58,19 @@ class _AddEditLoanViewState extends State<AddEditLoanView> {
     super.initState();
     _editRec = widget.loan ?? (Get.arguments is VehicleLoanModel ? Get.arguments as VehicleLoanModel : null);
     final l = _editRec;
+    _monthlyManuallyEdited = l != null;
+    _endDateManuallyEdited = l != null;
 
     _selectedVehicleId = l?.vehicleId ??
-        (_controller.activeVehicles.isNotEmpty
-            ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? _controller.activeVehicles.first.id)
-            : '');
+        (resolveDefaultVehicleId(
+              _controller.activeVehicles,
+              controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+            ) ??
+            '');
     _lenderCtrl = TextEditingController(text: l?.lenderName ?? '');
     _refCtrl = TextEditingController(text: l?.accountReference ?? '');
     _principalCtrl = TextEditingController(text: l != null ? l.principalAmount.toStringAsFixed(2) : '');
-    _downPayCtrl = TextEditingController(text: l != null ? l.downPayment.toStringAsFixed(2) : '0.00');
+    _downPayCtrl = TextEditingController(text: l != null && l.downPayment > 0 ? l.downPayment.toStringAsFixed(2) : '');
     final now = DateTime.now();
     _startDateCtrl = TextEditingController(text: l?.startDate ?? AppFormatters.dateToIso(now));
     _termCtrl = TextEditingController(text: (l?.loanTerm ?? 60).toString());
@@ -100,15 +107,36 @@ class _AddEditLoanViewState extends State<AddEditLoanView> {
     super.dispose();
   }
 
-  Future<void> _pickDate(TextEditingController ctrl) async {
-    final initial = DateTime.tryParse(ctrl.text) ?? DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2060),
+  void _recalculateMonthlyPayment({bool force = false}) {
+    if (_monthlyManuallyEdited && !force) return;
+    final principal = double.tryParse(_principalCtrl.text.trim()) ?? 0.0;
+    final down = double.tryParse(_downPayCtrl.text.trim()) ?? 0.0;
+    final rawTerm = int.tryParse(_termCtrl.text.trim()) ?? 0;
+    final months = _termUnit.toLowerCase().contains('year') ? rawTerm * 12 : rawTerm;
+    final annualRate = double.tryParse(_rateCtrl.text.trim()) ?? 0.0;
+    final financed = math.max(0.0, principal - down);
+    if (financed <= 0 || months <= 0) return;
+
+    final r = (annualRate / 100.0) / 12.0;
+    final double monthly;
+    if (r > 0) {
+      final factor = math.pow(1 + r, months).toDouble();
+      monthly = financed * r * factor / (factor - 1);
+    } else {
+      monthly = financed / months;
+    }
+    _monthlyPayCtrl.text = monthly.toStringAsFixed(2);
+  }
+
+  void _syncEndDateFromTerm() {
+    if (_endDateManuallyEdited) return;
+    final start = DateTime.tryParse(_startDateCtrl.text.trim()) ?? DateTime.now();
+    final rawTerm = int.tryParse(_termCtrl.text.trim()) ?? 60;
+    if (rawTerm <= 0) return;
+    final months = _termUnit.toLowerCase().contains('year') ? rawTerm * 12 : rawTerm;
+    _endDateCtrl.text = AppFormatters.dateToIso(
+      DateTime(start.year, start.month + months, start.day),
     );
-    if (picked != null) setState(() => ctrl.text = AppFormatters.dateToIso(picked));
   }
 
   Future<void> _save() async {
@@ -162,42 +190,29 @@ class _AddEditLoanViewState extends State<AddEditLoanView> {
             ...vehicles,
             ..._controller.allVehicles.where((v) => v.id == _selectedVehicleId),
           ];
+    final hasOptionalExtras = isEdit ||
+        _refCtrl.text.isNotEmpty ||
+        _manualBalCtrl.text.isNotEmpty ||
+        _feesCtrl.text.isNotEmpty ||
+        _docPath != null ||
+        _notesCtrl.text.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? 'Edit Vehicle Loan' : 'Add Vehicle Loan')),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
           children: [
             if (dropdownVehicles.isEmpty)
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveTintBg(context, AppColors.warningLight, AppColors.warning),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.directions_car_outlined, color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Add an active vehicle first to save a loan.', style: TextStyle(fontSize: 13)),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await Get.toNamed(AppRoutes.addVehicle);
-                        await _controller.loadVehicles();
-                        if (mounted && _controller.activeVehicles.isNotEmpty) {
-                          setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
-                        }
-                      },
-                      child: const Text('Add Vehicle'),
-                    ),
-                  ],
-                ),
+              EmptyVehicleBanner(
+                message: 'Add an active vehicle first to save a loan.',
+                onVehicleAdded: () async {
+                  await _controller.loadVehicles();
+                  if (mounted && _controller.activeVehicles.isNotEmpty) {
+                    setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
+                  }
+                },
               ),
             FormSectionCard(
               title: 'Lender & Financing',
@@ -218,20 +233,23 @@ class _AddEditLoanViewState extends State<AddEditLoanView> {
                   const SizedBox(height: 12),
                 ],
                 CustomTextField(
-                  label: 'Loan Provider / Lender *',
+                  label: 'Loan Provider / Lender',
+                  isRequired: true,
+                  hint: 'e.g. Credit Union, Auto Bank, Captive Finance',
                   controller: _lenderCtrl,
                   validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                 ),
-                const SizedBox(height: 12),
-                CustomTextField(label: 'Loan Account Reference (Optional)', controller: _refCtrl),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: CustomTextField(
-                        label: 'Principal Amount (${AppFormatters.currencySymbol}) *',
+                        label: 'Principal (${AppFormatters.currencySymbol})',
+                        isRequired: true,
+                        hint: 'e.g. 28000',
                         controller: _principalCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        onChanged: (_) => setState(() => _recalculateMonthlyPayment()),
                         validator: (v) => AppValidators.positiveNumber(v, 'Principal amount'),
                       ),
                     ),
@@ -239,8 +257,10 @@ class _AddEditLoanViewState extends State<AddEditLoanView> {
                     Expanded(
                       child: CustomTextField(
                         label: 'Down Payment (${AppFormatters.currencySymbol})',
+                        hint: '0.00',
                         controller: _downPayCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        onChanged: (_) => setState(() => _recalculateMonthlyPayment()),
                         validator: (v) => AppValidators.optionalPositiveNumber(v, 'Down payment'),
                       ),
                     ),
@@ -251,9 +271,14 @@ class _AddEditLoanViewState extends State<AddEditLoanView> {
                   children: [
                     Expanded(
                       child: CustomTextField(
-                        label: 'Loan Term *',
+                        label: 'Loan Term',
+                        isRequired: true,
                         controller: _termCtrl,
                         keyboardType: TextInputType.number,
+                        onChanged: (_) => setState(() {
+                          _syncEndDateFromTerm();
+                          _recalculateMonthlyPayment();
+                        }),
                         validator: (v) {
                           final t = int.tryParse(v?.trim() ?? '');
                           if (t == null || t <= 0) return 'Invalid term';
@@ -268,11 +293,33 @@ class _AddEditLoanViewState extends State<AddEditLoanView> {
                         value: _termUnit,
                         items: AppConstants.loanTermUnits.map((u) => DropdownMenuItem(value: u, child: Text(u))).toList(),
                         onChanged: (v) {
-                          if (v != null) setState(() => _termUnit = v);
+                          if (v != null) {
+                            setState(() {
+                              _termUnit = v;
+                              _syncEndDateFromTerm();
+                              _recalculateMonthlyPayment();
+                            });
+                          }
                         },
                       ),
                     ),
                   ],
+                ),
+                QuickSuggestionChips(
+                  options: [36, 48, 60, 72, 84]
+                      .map(
+                        (m) => QuickChipOption(
+                          label: '$m Mo',
+                          selected: _termUnit == 'Months' && _termCtrl.text.trim() == '$m',
+                          onTap: () => setState(() {
+                            _termUnit = 'Months';
+                            _termCtrl.text = '$m';
+                            _syncEndDateFromTerm();
+                            _recalculateMonthlyPayment();
+                          }),
+                        ),
+                      )
+                      .toList(),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -282,48 +329,67 @@ class _AddEditLoanViewState extends State<AddEditLoanView> {
                         label: 'Interest Rate (%)',
                         controller: _rateCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        onChanged: (_) => setState(() => _recalculateMonthlyPayment()),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: CustomTextField(
-                        label: 'Monthly Payment (${AppFormatters.currencySymbol}) *',
+                        label: 'Monthly Payment (${AppFormatters.currencySymbol})',
+                        isRequired: true,
+                        hint: 'Auto-calculated',
                         controller: _monthlyPayCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        onChanged: (v) => _monthlyManuallyEdited = v.trim().isNotEmpty,
                         validator: (v) => AppValidators.positiveNumber(v, 'Monthly payment'),
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            FormSectionCard(
-              title: 'Schedule, Balance & Document',
-              icon: Icons.calendar_month_outlined,
-              iconColor: AppColors.accentIndigo,
-              children: [
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
-                      child: CustomTextField(
-                        label: 'Start Date *',
-                        controller: _startDateCtrl,
-                        readOnly: true,
-                        onTap: () => _pickDate(_startDateCtrl),
+                      child: SmartDateField(
+                        label: 'Start Date',
+                        isoController: _startDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2060),
+                        isRequired: true,
+                        onChanged: (_) => _syncEndDateFromTerm(),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: CustomTextField(
-                        label: 'End Date *',
-                        controller: _endDateCtrl,
-                        readOnly: true,
-                        onTap: () => _pickDate(_endDateCtrl),
+                      child: SmartDateField(
+                        label: 'End Date',
+                        isoController: _endDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2060),
+                        isRequired: true,
+                        onChanged: (_) => _endDateManuallyEdited = true,
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Monthly Payment Reminder', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  value: _enableReminder,
+                  onChanged: (v) => setState(() => _enableReminder = v),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            OptionalFormSection(
+              title: 'Schedule, Balance & Document (Optional)',
+              subtitle: 'Account ref, due day, remaining balance, fees & notes',
+              icon: Icons.calendar_month_outlined,
+              iconColor: AppColors.accentIndigo,
+              initiallyExpanded: hasOptionalExtras,
+              children: [
+                CustomTextField(label: 'Loan Account Reference', controller: _refCtrl),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -375,19 +441,13 @@ class _AddEditLoanViewState extends State<AddEditLoanView> {
                 ),
                 const SizedBox(height: 12),
                 AttachmentPickerWidget(
-                  label: 'Loan Document (Optional)',
+                  label: 'Loan Document',
                   filePath: _docPath,
                   prefix: 'loan',
                   onChanged: (p) => setState(() => _docPath = p),
                 ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Monthly Payment Reminder', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                  value: _enableReminder,
-                  onChanged: (v) => setState(() => _enableReminder = v),
-                ),
-                CustomTextField(label: 'Notes (Optional)', controller: _notesCtrl, maxLines: 2),
+                const SizedBox(height: 12),
+                CustomTextField(label: 'Notes', controller: _notesCtrl, maxLines: 2),
               ],
             ),
             const SizedBox(height: 20),

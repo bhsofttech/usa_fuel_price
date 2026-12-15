@@ -63,7 +63,7 @@ class AppFeedback {
         ..showSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+            margin: const EdgeInsets.fromLTRB(6, 0, 6, 18),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             backgroundColor: bgColor,
             elevation: 8,

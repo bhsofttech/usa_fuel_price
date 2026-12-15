@@ -33,7 +33,7 @@ class _VehicleListViewState extends State<VehicleListView> {
         title: const Text('Vehicles'),
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 12),
+            margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
               color: AppColors.adaptiveSurface(context),
               borderRadius: BorderRadius.circular(12),
@@ -65,7 +65,7 @@ class _VehicleListViewState extends State<VehicleListView> {
               final current = controller.selectedStatusFilter.value;
               return ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 children: [
                   ModernFilterPill(
                     label: 'Active',
@@ -126,7 +126,7 @@ class _VehicleListViewState extends State<VehicleListView> {
               return RefreshIndicator(
                 onRefresh: controller.loadVehicles,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                   itemCount: controller.vehicles.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (ctx, index) {
@@ -177,7 +177,7 @@ class _VehicleListViewState extends State<VehicleListView> {
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+          padding: const EdgeInsets.fromLTRB(6, 0, 6, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

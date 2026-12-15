@@ -6,6 +6,7 @@ import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
 import '../../../core/widgets/custom_button.dart';
@@ -15,7 +16,6 @@ import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/payment_method_model.dart';
 import '../../../data/models/registration_document_model.dart';
 import '../../../data/repositories/payment_method_repository.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/registration_document_controller.dart';
 
 class AddEditRegistrationView extends StatefulWidget {
@@ -63,9 +63,11 @@ class _AddEditRegistrationViewState extends State<AddEditRegistrationView> {
     final r = _editRec;
 
     _selectedVehicleId = r?.vehicleId ??
-        (_controller.activeVehicles.isNotEmpty
-            ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? _controller.activeVehicles.first.id)
-            : '');
+        (resolveDefaultVehicleId(
+              _controller.activeVehicles,
+              controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+            ) ??
+            '');
     _regNumberCtrl = TextEditingController(text: r?.registrationNumber ?? '');
 
     if (r != null && !AppConstants.registrationTypes.contains(r.registrationType)) {
@@ -123,19 +125,6 @@ class _AddEditRegistrationViewState extends State<AddEditRegistrationView> {
     _reminderDaysCtrl.dispose();
     _notesCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickDate(TextEditingController ctrl) async {
-    final initial = DateTime.tryParse(ctrl.text) ?? DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2050),
-    );
-    if (picked != null) {
-      setState(() => ctrl.text = AppFormatters.dateToIso(picked));
-    }
   }
 
   Future<void> _save() async {
@@ -199,6 +188,12 @@ class _AddEditRegistrationViewState extends State<AddEditRegistrationView> {
             ..._controller.allVehicles.where((v) => v.id == _selectedVehicleId),
           ];
 
+    final hasOptionalExtras = isEdit ||
+        _authorityCtrl.text.isNotEmpty ||
+        _locationCtrl.text.isNotEmpty ||
+        _docPath != null ||
+        _notesCtrl.text.isNotEmpty;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(isEdit ? 'Edit Registration' : 'Add Registration'),
@@ -223,36 +218,17 @@ class _AddEditRegistrationViewState extends State<AddEditRegistrationView> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
           children: [
             if (dropdownVehicles.isEmpty)
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveTintBg(context, AppColors.warningLight, AppColors.warning),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.directions_car_outlined, color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Add an active vehicle first to save registration details.', style: TextStyle(fontSize: 13)),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await Get.toNamed(AppRoutes.addVehicle);
-                        await _controller.loadVehicles();
-                        if (mounted && _controller.activeVehicles.isNotEmpty) {
-                          setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
-                        }
-                      },
-                      child: const Text('Add Vehicle'),
-                    ),
-                  ],
-                ),
+              EmptyVehicleBanner(
+                message: 'Add an active vehicle first to save registration details.',
+                onVehicleAdded: () async {
+                  await _controller.loadVehicles();
+                  if (mounted && _controller.activeVehicles.isNotEmpty) {
+                    setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
+                  }
+                },
               ),
             FormSectionCard(
               title: 'Registration Details',
@@ -275,14 +251,16 @@ class _AddEditRegistrationViewState extends State<AddEditRegistrationView> {
                   const SizedBox(height: 12),
                 ],
                 CustomTextField(
-                  label: 'Registration / Tag Number *',
+                  label: 'Registration / Tag Number',
+                  isRequired: true,
                   hint: 'e.g. Plate, Sticker, or Decal #',
                   controller: _regNumberCtrl,
                   validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                 ),
                 const SizedBox(height: 12),
                 CustomDropdown<String>(
-                  label: 'Registration Type *',
+                  label: 'Registration Type',
+                  isRequired: true,
                   value: _regType,
                   items: AppConstants.registrationTypes
                       .map((t) => DropdownMenuItem(value: t, child: Text(t)))
@@ -299,32 +277,31 @@ class _AddEditRegistrationViewState extends State<AddEditRegistrationView> {
                 Row(
                   children: [
                     Expanded(
-                      child: CustomTextField(
-                        label: 'Issue Date *',
-                        controller: _issueDateCtrl,
-                        readOnly: true,
-                        onTap: () => _pickDate(_issueDateCtrl),
+                      child: SmartDateField(
+                        label: 'Issue Date',
+                        isoController: _issueDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2050),
+                        isRequired: true,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: CustomTextField(
-                        label: 'Expiry Date *',
-                        controller: _expiryDateCtrl,
-                        readOnly: true,
-                        onTap: () => _pickDate(_expiryDateCtrl),
+                      child: SmartDateField(
+                        label: 'Expiry Date',
+                        isoController: _expiryDateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2050),
+                        isRequired: true,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ActionChip(
-                      label: const Text('1-Year Renewal', style: TextStyle(fontSize: 11.5)),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
+                QuickSuggestionChips(
+                  options: [
+                    QuickChipOption(
+                      label: '1-Year Renewal',
+                      onTap: () {
                         final issue = DateTime.tryParse(_issueDateCtrl.text.trim()) ?? DateTime.now();
                         setState(() {
                           _expiryDateCtrl.text = AppFormatters.dateToIso(
@@ -333,10 +310,9 @@ class _AddEditRegistrationViewState extends State<AddEditRegistrationView> {
                         });
                       },
                     ),
-                    ActionChip(
-                      label: const Text('2-Year (Biennial)', style: TextStyle(fontSize: 11.5)),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
+                    QuickChipOption(
+                      label: '2-Year (Biennial)',
+                      onTap: () {
                         final issue = DateTime.tryParse(_issueDateCtrl.text.trim()) ?? DateTime.now();
                         setState(() {
                           _expiryDateCtrl.text = AppFormatters.dateToIso(
@@ -348,11 +324,53 @@ class _AddEditRegistrationViewState extends State<AddEditRegistrationView> {
                   ],
                 ),
                 const SizedBox(height: 12),
+                CustomTextField(
+                  label: 'Renewal Cost (${AppFormatters.currencySymbol})',
+                  hint: '0.00',
+                  controller: _costCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  validator: (v) => AppValidators.optionalPositiveNumber(v, 'Renewal cost'),
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Record Cost as Expense', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  value: _recordAsExpense,
+                  onChanged: (v) => setState(() => _recordAsExpense = v),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Renewal Reminder', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  value: _enableReminder,
+                  onChanged: (v) => setState(() => _enableReminder = v),
+                ),
+                if (_enableReminder)
+                  CustomTextField(
+                    label: 'Remind Days Before Expiry',
+                    controller: _reminderDaysCtrl,
+                    keyboardType: TextInputType.number,
+                    validator: (v) {
+                      if (!_enableReminder) return null;
+                      final d = int.tryParse(v?.trim() ?? '');
+                      if (d == null || d <= 0) return 'Enter valid positive days';
+                      return null;
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            OptionalFormSection(
+              title: 'DMV Details, Payment & Attachment (Optional)',
+              subtitle: 'Authority, payment method, status, document & notes',
+              icon: Icons.tune_rounded,
+              iconColor: AppColors.success,
+              initiallyExpanded: hasOptionalExtras,
+              children: [
                 Row(
                   children: [
                     Expanded(
                       child: CustomTextField(
-                        label: 'DMV / Authority (Optional)',
+                        label: 'DMV / Authority',
                         hint: 'e.g. CA DMV, TxDMV, NY DMV',
                         controller: _authorityCtrl,
                       ),
@@ -360,48 +378,20 @@ class _AddEditRegistrationViewState extends State<AddEditRegistrationView> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: CustomTextField(
-                        label: 'State / County (Optional)',
+                        label: 'State / County',
                         hint: 'e.g. CA / Los Angeles',
                         controller: _locationCtrl,
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            FormSectionCard(
-              title: 'Renewal Cost, Reminder & File',
-              icon: Icons.payments_outlined,
-              iconColor: AppColors.success,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'Renewal Cost (${AppFormatters.currencySymbol})',
-                        controller: _costCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        validator: (v) => AppValidators.optionalPositiveNumber(v, 'Renewal cost'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'Payment Date',
-                        controller: _paymentDateCtrl,
-                        readOnly: true,
-                        suffixIcon: _paymentDateCtrl.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear_rounded, size: 18),
-                                tooltip: 'Clear payment date',
-                                onPressed: () => setState(() => _paymentDateCtrl.clear()),
-                              )
-                            : null,
-                        onTap: () => _pickDate(_paymentDateCtrl),
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 12),
+                SmartDateField(
+                  label: 'Payment Date',
+                  isoController: _paymentDateCtrl,
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime(2050),
+                  allowClear: true,
                 ),
                 if (_paymentMethods.isNotEmpty) ...[
                   const SizedBox(height: 12),
@@ -433,31 +423,6 @@ class _AddEditRegistrationViewState extends State<AddEditRegistrationView> {
                     if (v != null) setState(() => _status = v);
                   },
                 ),
-                const SizedBox(height: 12),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Record Cost as Expense', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                  value: _recordAsExpense,
-                  onChanged: (v) => setState(() => _recordAsExpense = v),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Renewal Reminder', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                  value: _enableReminder,
-                  onChanged: (v) => setState(() => _enableReminder = v),
-                ),
-                if (_enableReminder)
-                  CustomTextField(
-                    label: 'Remind Days Before Expiry',
-                    controller: _reminderDaysCtrl,
-                    keyboardType: TextInputType.number,
-                    validator: (v) {
-                      if (!_enableReminder) return null;
-                      final d = int.tryParse(v?.trim() ?? '');
-                      if (d == null || d <= 0) return 'Enter valid positive days';
-                      return null;
-                    },
-                  ),
                 const SizedBox(height: 12),
                 AttachmentPickerWidget(
                   label: 'Registration Document',

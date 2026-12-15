@@ -2,11 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:usa_gas_price/routes/app_routes.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/custom_card.dart';
+import '../../dashboard/controllers/dashboard_controller.dart';
 import '../../main_nav/controllers/main_nav_controller.dart';
 
 class QuickActionsWidget extends StatelessWidget {
   const QuickActionsWidget({super.key});
+
+  String? get _activeDashboardVehicleId {
+    if (!Get.isRegistered<DashboardController>()) return null;
+    final id = Get.find<DashboardController>().selectedVehicleId.value;
+    return id == 'all' ? null : id;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,21 +24,30 @@ class QuickActionsWidget extends StatelessWidget {
         icon: Icons.local_gas_station_rounded,
         color: AppColors.fuel,
         bgColor: AppColors.fuelLight,
-        onTap: () => Get.toNamed(AppRoutes.addFuel),
+        onTap: () => openRouteWithVehicleContext(
+          AppRoutes.addFuel,
+          vehicleId: _activeDashboardVehicleId,
+        ),
       ),
       (
         label: 'Expense',
         icon: Icons.receipt_long_rounded,
         color: AppColors.accent,
         bgColor: AppColors.infoLight,
-        onTap: () => Get.toNamed(AppRoutes.addExpense),
+        onTap: () => openRouteWithVehicleContext(
+          AppRoutes.addExpense,
+          vehicleId: _activeDashboardVehicleId,
+        ),
       ),
       (
         label: 'Service',
         icon: Icons.build_circle_rounded,
         color: AppColors.maintenance,
         bgColor: AppColors.maintenanceLight,
-        onTap: () => Get.toNamed(AppRoutes.addMaintenance),
+        onTap: () => openRouteWithVehicleContext(
+          AppRoutes.addMaintenance,
+          vehicleId: _activeDashboardVehicleId,
+        ),
       ),
       (
         label: 'All Tools',
@@ -59,7 +76,10 @@ class QuickActionsWidget extends StatelessWidget {
                 ),
               ),
               InkWell(
-                onTap: () => Get.toNamed(AppRoutes.activityTimeline),
+                onTap: () => openRouteWithVehicleContext(
+                  AppRoutes.activityTimeline,
+                  vehicleId: _activeDashboardVehicleId,
+                ),
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -173,7 +193,7 @@ class QuickActionsWidget extends StatelessWidget {
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
+          padding: const EdgeInsets.fromLTRB(6, 4, 6, 22),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,7 +237,10 @@ class QuickActionsWidget extends StatelessWidget {
                           Get.find<MainNavController>().changeTab(4);
                         }
                       } else {
-                        Get.toNamed(s.route);
+                        openRouteWithVehicleContext(
+                          s.route,
+                          vehicleId: _activeDashboardVehicleId,
+                        );
                       }
                     },
                     child: Column(

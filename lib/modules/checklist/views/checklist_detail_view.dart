@@ -87,7 +87,7 @@ class _ChecklistDetailViewState extends State<ChecklistDetailView> {
         };
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 36),
+          padding: const EdgeInsets.fromLTRB(6, 10, 6, 36),
           children: [
             HeroBannerCard(
               title: chk.title,

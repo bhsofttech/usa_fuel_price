@@ -23,7 +23,7 @@ class AppPreferencesView extends StatelessWidget {
         }
         final s = controller.settings.value;
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 36),
           children: [
             FormSectionCard(
               title: 'Appearance & Units',

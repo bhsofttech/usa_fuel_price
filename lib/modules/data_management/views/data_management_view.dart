@@ -50,7 +50,7 @@ class _DataManagementViewState extends State<DataManagementView> {
         return RefreshIndicator(
           onRefresh: controller.loadAll,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 28),
             children: [
               if (isBusy) ...[
                 ClipRRect(

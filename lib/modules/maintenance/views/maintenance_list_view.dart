@@ -66,7 +66,7 @@ class _MaintenanceListViewState extends State<MaintenanceListView> {
             ),
           ),
           Container(
-            margin: const EdgeInsets.only(right: 12),
+            margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
               color: AppColors.adaptiveSurface(context),
               borderRadius: BorderRadius.circular(12),
@@ -113,7 +113,7 @@ class _MaintenanceListViewState extends State<MaintenanceListView> {
               final selected = controller.selectedCategoryFilter.value;
               return ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 children: [
                   ModernFilterPill(
                     label: 'All Services',
@@ -198,7 +198,7 @@ class _MaintenanceListViewState extends State<MaintenanceListView> {
                   await controller.loadStatistics();
                 },
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                   itemCount: controller.records.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (ctx, index) {
@@ -246,7 +246,7 @@ class _MaintenanceListViewState extends State<MaintenanceListView> {
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+          padding: const EdgeInsets.fromLTRB(6, 0, 6, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

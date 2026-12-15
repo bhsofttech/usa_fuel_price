@@ -51,7 +51,7 @@ class _InsuranceListViewState extends State<InsuranceListView> {
         title: const Text('Vehicle Insurance'),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: 6),
             child: PopupMenuButton<String>(
               tooltip: 'Sort Policies',
               onSelected: controller.onSortChanged,
@@ -79,7 +79,7 @@ class _InsuranceListViewState extends State<InsuranceListView> {
           Obx(() {
             final stats = controller.statistics;
             return SummaryStatStrip(
-              margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              margin: const EdgeInsets.fromLTRB(6, 8, 6, 4),
               items: [
                 SummaryStatItem(
                   label: 'This Month',
@@ -135,7 +135,7 @@ class _InsuranceListViewState extends State<InsuranceListView> {
               final selected = controller.selectedStatusFilter.value;
               return ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 itemCount: statuses.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (context, index) {
@@ -179,7 +179,7 @@ class _InsuranceListViewState extends State<InsuranceListView> {
               return RefreshIndicator(
                 onRefresh: controller.loadPolicies,
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                   itemCount: controller.policies.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (ctx, idx) {

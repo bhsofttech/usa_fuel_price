@@ -6,6 +6,7 @@ import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_dropdown.dart';
@@ -14,7 +15,6 @@ import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/payment_method_model.dart';
 import '../../../data/models/vehicle_inspection_model.dart';
 import '../../../data/repositories/payment_method_repository.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/vehicle_inspection_controller.dart';
 
 class AddEditInspectionView extends StatefulWidget {
@@ -52,6 +52,7 @@ class _AddEditInspectionViewState extends State<AddEditInspectionView> {
   String? _docPath;
   bool _recordAsExpense = true;
   bool _isSaving = false;
+  bool _titleManuallyEdited = false;
   List<PaymentMethodModel> _paymentMethods = [];
   VehicleInspectionModel? _editRec;
 
@@ -61,13 +62,15 @@ class _AddEditInspectionViewState extends State<AddEditInspectionView> {
     _editRec = widget.inspection ??
         (Get.arguments is VehicleInspectionModel ? Get.arguments as VehicleInspectionModel : null);
     final r = _editRec;
+    _titleManuallyEdited = r != null;
 
     _selectedVehicleId = r?.vehicleId ??
-        (_controller.activeVehicles.isNotEmpty
-            ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? _controller.activeVehicles.first.id)
-            : '');
+        (resolveDefaultVehicleId(
+              _controller.activeVehicles,
+              controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+            ) ??
+            '');
     final veh = _controller.activeVehicles.firstWhereOrNull((v) => v.id == _selectedVehicleId);
-    _titleCtrl = TextEditingController(text: r?.title ?? '');
 
     if (r != null && !AppConstants.officialInspectionTypes.contains(r.inspectionType)) {
       _inspectionType = 'Other';
@@ -76,12 +79,14 @@ class _AddEditInspectionViewState extends State<AddEditInspectionView> {
       _inspectionType = r?.inspectionType ?? AppConstants.officialInspectionTypes.first;
       _customTypeCtrl = TextEditingController();
     }
+    _titleCtrl = TextEditingController(text: r?.title ?? _inspectionType);
 
     _dateCtrl = TextEditingController(text: r?.inspectionDate ?? AppFormatters.dateToIso(DateTime.now()));
-    _odoCtrl = TextEditingController(text: (r?.odometer ?? veh?.currentOdometer ?? 0).toStringAsFixed(0));
+    final odoVal = r?.odometer ?? veh?.currentOdometer ?? 0;
+    _odoCtrl = TextEditingController(text: odoVal > 0 ? odoVal.toStringAsFixed(0) : '');
     _providerCtrl = TextEditingController(text: r?.provider ?? '');
     _locationCtrl = TextEditingController(text: r?.location ?? '');
-    _costCtrl = TextEditingController(text: r != null ? r.cost.toStringAsFixed(2) : '0.00');
+    _costCtrl = TextEditingController(text: r != null && r.cost > 0 ? r.cost.toStringAsFixed(2) : '');
     _certNumCtrl = TextEditingController(text: r?.certificateNumber ?? '');
     _certIssueCtrl = TextEditingController(text: r?.certificateIssueDate ?? '');
     _certExpCtrl = TextEditingController(text: r?.certificateExpiryDate ?? '');
@@ -125,18 +130,10 @@ class _AddEditInspectionViewState extends State<AddEditInspectionView> {
     super.dispose();
   }
 
-  Future<void> _pickDate(TextEditingController ctrl) async {
-    final initial = DateTime.tryParse(ctrl.text) ?? DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2050),
-    );
-    if (picked != null) setState(() => ctrl.text = AppFormatters.dateToIso(picked));
-  }
-
   Future<void> _save() async {
+    if (_titleCtrl.text.trim().isEmpty) {
+      _titleCtrl.text = _inspectionType;
+    }
     if (_selectedVehicleId.isEmpty) {
       AppFeedback.showWarning('Please add or select a vehicle first.');
       return;
@@ -192,45 +189,32 @@ class _AddEditInspectionViewState extends State<AddEditInspectionView> {
             ...vehicles,
             ..._controller.allVehicles.where((v) => v.id == _selectedVehicleId),
           ];
+    final hasCertOrExtras = isEdit ||
+        _certNumCtrl.text.isNotEmpty ||
+        _certIssueCtrl.text.isNotEmpty ||
+        _certExpCtrl.text.isNotEmpty ||
+        _docPath != null ||
+        _notesCtrl.text.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? 'Edit Inspection' : 'Add Official Inspection')),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
           children: [
             if (dropdownVehicles.isEmpty)
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveTintBg(context, AppColors.warningLight, AppColors.warning),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.directions_car_outlined, color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text('Add an active vehicle first to log an inspection.', style: TextStyle(fontSize: 13)),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await Get.toNamed(AppRoutes.addVehicle);
-                        await _controller.loadVehicles();
-                        if (mounted && _controller.activeVehicles.isNotEmpty) {
-                          setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
-                        }
-                      },
-                      child: const Text('Add Vehicle'),
-                    ),
-                  ],
-                ),
+              EmptyVehicleBanner(
+                message: 'Add an active vehicle first to log an inspection.',
+                onVehicleAdded: () async {
+                  await _controller.loadVehicles();
+                  if (mounted && _controller.activeVehicles.isNotEmpty) {
+                    setState(() => _selectedVehicleId = _controller.activeVehicles.first.id);
+                  }
+                },
               ),
             FormSectionCard(
-              title: 'Inspection Information',
+              title: 'Inspection Details',
               icon: Icons.verified_rounded,
               iconColor: AppColors.success,
               children: [
@@ -247,19 +231,20 @@ class _AddEditInspectionViewState extends State<AddEditInspectionView> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                CustomTextField(
-                  label: 'Inspection Title *',
-                  hint: 'e.g. 2026 Smog Check, State Safety Inspection',
-                  controller: _titleCtrl,
-                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
-                ),
-                const SizedBox(height: 12),
                 CustomDropdown<String>(
-                  label: 'Inspection Type *',
+                  label: 'Inspection Type',
+                  isRequired: true,
                   value: _inspectionType,
                   items: AppConstants.officialInspectionTypes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
                   onChanged: (v) {
-                    if (v != null) setState(() => _inspectionType = v);
+                    if (v != null) {
+                      setState(() {
+                        _inspectionType = v;
+                        if (!_titleManuallyEdited || _titleCtrl.text.trim().isEmpty) {
+                          _titleCtrl.text = v;
+                        }
+                      });
+                    }
                   },
                 ),
                 if (_inspectionType == 'Other') ...[
@@ -267,56 +252,38 @@ class _AddEditInspectionViewState extends State<AddEditInspectionView> {
                   CustomTextField(label: 'Custom Inspection Type', controller: _customTypeCtrl),
                 ],
                 const SizedBox(height: 12),
+                CustomTextField(
+                  label: 'Inspection Title',
+                  isRequired: true,
+                  hint: 'Auto-fills from type or enter custom title',
+                  controller: _titleCtrl,
+                  onChanged: (v) => _titleManuallyEdited = v.trim().isNotEmpty,
+                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                ),
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
-                      child: CustomTextField(
-                        label: 'Date *',
-                        controller: _dateCtrl,
-                        readOnly: true,
-                        onTap: () => _pickDate(_dateCtrl),
+                      child: SmartDateField(
+                        label: 'Date',
+                        isoController: _dateCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2050),
+                        isRequired: true,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: CustomTextField(
-                        label: 'Odometer (${AppFormatters.distanceUnit}) *',
+                        label: 'Odometer (${AppFormatters.distanceUnit})',
+                        isRequired: true,
+                        hint: '0',
                         controller: _odoCtrl,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        validator: (v) => AppValidators.positiveNumber(v, 'Odometer', allowZero: true),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? null
+                            : AppValidators.positiveNumber(v, 'Odometer', allowZero: true),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ActionChip(
-                      label: const Text('Valid 1 Year', style: TextStyle(fontSize: 11.5)),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
-                        final base = DateTime.tryParse(_dateCtrl.text.trim()) ?? DateTime.now();
-                        setState(() {
-                          _certIssueCtrl.text = AppFormatters.dateToIso(base);
-                          _certExpCtrl.text = AppFormatters.dateToIso(
-                            DateTime(base.year + 1, base.month, base.day),
-                          );
-                        });
-                      },
-                    ),
-                    ActionChip(
-                      label: const Text('Valid 2 Years (Smog)', style: TextStyle(fontSize: 11.5)),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
-                        final base = DateTime.tryParse(_dateCtrl.text.trim()) ?? DateTime.now();
-                        setState(() {
-                          _certIssueCtrl.text = AppFormatters.dateToIso(base);
-                          _certExpCtrl.text = AppFormatters.dateToIso(
-                            DateTime(base.year + 2, base.month, base.day),
-                          );
-                        });
-                      },
                     ),
                   ],
                 ),
@@ -325,8 +292,9 @@ class _AddEditInspectionViewState extends State<AddEditInspectionView> {
                   children: [
                     Expanded(
                       child: CustomTextField(
-                        label: 'Inspection Station / Provider *',
-                        hint: 'e.g. STAR Smog, State Inspection Bay',
+                        label: 'Station / Provider',
+                        isRequired: true,
+                        hint: 'e.g. State Inspection Bay, Emissions Station',
                         controller: _providerCtrl,
                         validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                       ),
@@ -334,31 +302,63 @@ class _AddEditInspectionViewState extends State<AddEditInspectionView> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: CustomTextField(
-                        label: 'City / State (Opt)',
+                        label: 'City / State',
                         hint: 'e.g. Austin, TX',
                         controller: _locationCtrl,
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            FormSectionCard(
-              title: 'Result, Cost & Certificate',
-              icon: Icons.fact_check_outlined,
-              iconColor: AppColors.accent,
-              children: [
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: CustomDropdown<String>(
-                        label: 'Result *',
+                        label: 'Result',
+                        isRequired: true,
                         value: _result,
                         items: AppConstants.inspectionResults.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
                         onChanged: (v) {
                           if (v != null) setState(() => _result = v);
                         },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: CustomTextField(
+                        label: 'Inspection Cost (${AppFormatters.currencySymbol})',
+                        hint: '0.00',
+                        controller: _costCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        validator: (v) => AppValidators.optionalPositiveNumber(v, 'Cost'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Record Cost as Expense', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  value: _recordAsExpense,
+                  onChanged: (v) => setState(() => _recordAsExpense = v),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            OptionalFormSection(
+              title: 'Certificate, Validity & Payment (Optional)',
+              subtitle: 'Sticker #, expiry dates, attachment & notes',
+              icon: Icons.fact_check_outlined,
+              iconColor: AppColors.accent,
+              initiallyExpanded: hasCertOrExtras,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: CustomTextField(
+                        label: 'Certificate / Sticker #',
+                        hint: 'e.g. VIR # or Decal Number',
+                        controller: _certNumCtrl,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -374,14 +374,35 @@ class _AddEditInspectionViewState extends State<AddEditInspectionView> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
+                const SizedBox(height: 12),
+                Row(
                   children: [
-                    ActionChip(
-                      label: const Text('Valid 1 Year', style: TextStyle(fontSize: 11.5)),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
+                    Expanded(
+                      child: SmartDateField(
+                        label: 'Cert Issue Date',
+                        isoController: _certIssueCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2050),
+                        allowClear: true,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SmartDateField(
+                        label: 'Cert Expiry Date',
+                        isoController: _certExpCtrl,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime(2050),
+                        allowClear: true,
+                      ),
+                    ),
+                  ],
+                ),
+                QuickSuggestionChips(
+                  options: [
+                    QuickChipOption(
+                      label: 'Valid 1 Year',
+                      onTap: () {
                         final base = DateTime.tryParse(_dateCtrl.text.trim()) ?? DateTime.now();
                         setState(() {
                           _certIssueCtrl.text = AppFormatters.dateToIso(base);
@@ -391,10 +412,9 @@ class _AddEditInspectionViewState extends State<AddEditInspectionView> {
                         });
                       },
                     ),
-                    ActionChip(
-                      label: const Text('Valid 2 Years (Smog)', style: TextStyle(fontSize: 11.5)),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
+                    QuickChipOption(
+                      label: 'Valid 2 Years (Smog)',
+                      onTap: () {
                         final base = DateTime.tryParse(_dateCtrl.text.trim()) ?? DateTime.now();
                         setState(() {
                           _certIssueCtrl.text = AppFormatters.dateToIso(base);
@@ -405,13 +425,6 @@ class _AddEditInspectionViewState extends State<AddEditInspectionView> {
                       },
                     ),
                   ],
-                ),
-                const SizedBox(height: 12),
-                CustomTextField(
-                  label: 'Inspection Cost (${AppFormatters.currencySymbol})',
-                  controller: _costCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  validator: (v) => AppValidators.optionalPositiveNumber(v, 'Cost'),
                 ),
                 if (_paymentMethods.isNotEmpty) ...[
                   const SizedBox(height: 12),
@@ -432,91 +445,14 @@ class _AddEditInspectionViewState extends State<AddEditInspectionView> {
                   ),
                 ],
                 const SizedBox(height: 12),
-                CustomTextField(
-                  label: 'Certificate / Sticker # (Optional)',
-                  hint: 'e.g. VIR # or Decal Number',
-                  controller: _certNumCtrl,
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'Cert Issue Date',
-                        controller: _certIssueCtrl,
-                        readOnly: true,
-                        suffixIcon: _certIssueCtrl.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear_rounded, size: 18),
-                                onPressed: () => setState(() => _certIssueCtrl.clear()),
-                              )
-                            : null,
-                        onTap: () => _pickDate(_certIssueCtrl),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'Cert Expiry Date',
-                        controller: _certExpCtrl,
-                        readOnly: true,
-                        suffixIcon: _certExpCtrl.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear_rounded, size: 18),
-                                onPressed: () => setState(() => _certExpCtrl.clear()),
-                              )
-                            : null,
-                        onTap: () => _pickDate(_certExpCtrl),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    ActionChip(
-                      label: const Text('Valid 1 Year', style: TextStyle(fontSize: 11.5)),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
-                        final base = DateTime.tryParse(_dateCtrl.text.trim()) ?? DateTime.now();
-                        setState(() {
-                          _certIssueCtrl.text = AppFormatters.dateToIso(base);
-                          _certExpCtrl.text = AppFormatters.dateToIso(
-                            DateTime(base.year + 1, base.month, base.day),
-                          );
-                        });
-                      },
-                    ),
-                    ActionChip(
-                      label: const Text('Valid 2 Years (Smog)', style: TextStyle(fontSize: 11.5)),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () {
-                        final base = DateTime.tryParse(_dateCtrl.text.trim()) ?? DateTime.now();
-                        setState(() {
-                          _certIssueCtrl.text = AppFormatters.dateToIso(base);
-                          _certExpCtrl.text = AppFormatters.dateToIso(
-                            DateTime(base.year + 2, base.month, base.day),
-                          );
-                        });
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
                 AttachmentPickerWidget(
                   label: 'Inspection Certificate / Document',
                   filePath: _docPath,
                   prefix: 'insp',
                   onChanged: (p) => setState(() => _docPath = p),
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Record Cost as Expense', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                  value: _recordAsExpense,
-                  onChanged: (v) => setState(() => _recordAsExpense = v),
-                ),
-                CustomTextField(label: 'Notes (Optional)', controller: _notesCtrl, maxLines: 2),
+                const SizedBox(height: 12),
+                CustomTextField(label: 'Notes', controller: _notesCtrl, maxLines: 2),
               ],
             ),
             const SizedBox(height: 20),

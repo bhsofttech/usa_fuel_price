@@ -43,7 +43,7 @@ class _CategoryManagementViewState extends State<CategoryManagementView> {
         title: const Text('Expense Categories'),
         actions: [
           Container(
-            margin: const EdgeInsets.only(right: 12),
+            margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
               color: AppColors.adaptiveSurface(context),
               borderRadius: BorderRadius.circular(12),
@@ -94,7 +94,7 @@ class _CategoryManagementViewState extends State<CategoryManagementView> {
               }
 
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                padding: const EdgeInsets.fromLTRB(6, 8, 6, 32),
                 itemCount: controller.categories.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (ctx, index) {

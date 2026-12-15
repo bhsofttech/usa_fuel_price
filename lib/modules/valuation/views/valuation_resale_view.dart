@@ -10,6 +10,7 @@ import '../../../core/widgets/custom_card.dart';
 import '../../../core/widgets/empty_state_widget.dart';
 import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/valuation_resale_model.dart';
+import '../../../data/repositories/loan_lease_repository.dart';
 import '../controllers/valuation_resale_controller.dart';
 
 class ValuationResaleView extends StatefulWidget {
@@ -48,7 +49,9 @@ class _ValuationResaleViewState extends State<ValuationResaleView> with SingleTi
         ? controller.selectedVehicleFilter.value
         : vehList.first.id;
     final veh = vehList.firstWhereOrNull((v) => v.id == vehId);
-    final purchCtrl = TextEditingController(text: veh?.purchasePrice?.toStringAsFixed(2) ?? '0.00');
+    final purchCtrl = TextEditingController(
+      text: veh?.purchasePrice != null && veh!.purchasePrice! > 0 ? veh.purchasePrice!.toStringAsFixed(2) : '',
+    );
     final estCtrl = TextEditingController();
     final sourceCtrl = TextEditingController(text: AppConstants.usValuationSources.first);
     final notesCtrl = TextEditingController();
@@ -65,6 +68,7 @@ class _ValuationResaleViewState extends State<ValuationResaleView> with SingleTi
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
+                  key: ValueKey('val_veh_$vehId'),
                   initialValue: vehId,
                   decoration: const InputDecoration(labelText: 'Vehicle'),
                   items: vehList.map((v) => DropdownMenuItem(value: v.id, child: Text(v.name))).toList(),
@@ -73,7 +77,9 @@ class _ValuationResaleViewState extends State<ValuationResaleView> with SingleTi
                       final matched = vehList.firstWhereOrNull((x) => x.id == v);
                       setS(() {
                         vehId = v;
-                        purchCtrl.text = matched?.purchasePrice?.toStringAsFixed(2) ?? '0.00';
+                        purchCtrl.text = matched?.purchasePrice != null && matched!.purchasePrice! > 0
+                            ? matched.purchasePrice!.toStringAsFixed(2)
+                            : '';
                       });
                     }
                   },
@@ -82,7 +88,10 @@ class _ValuationResaleViewState extends State<ValuationResaleView> with SingleTi
                 TextField(
                   controller: purchCtrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: 'Original Purchase Price (${AppFormatters.currencySymbol})'),
+                  decoration: InputDecoration(
+                    labelText: 'Original Purchase Price (${AppFormatters.currencySymbol})',
+                    hintText: '0.00',
+                  ),
                 ),
                 const SizedBox(height: 8),
                 TextField(
@@ -101,7 +110,7 @@ class _ValuationResaleViewState extends State<ValuationResaleView> with SingleTi
                   controller: sourceCtrl,
                   decoration: InputDecoration(
                     labelText: 'Valuation Source *',
-                    hintText: 'e.g. Kelley Blue Book (KBB), Edmunds, Carvana',
+                    hintText: 'e.g. Market Guide Value, Dealer Appraisal, Private Party',
                     errorText: sourceError,
                   ),
                   onChanged: (_) {
@@ -184,11 +193,35 @@ class _ValuationResaleViewState extends State<ValuationResaleView> with SingleTi
         ? controller.selectedVehicleFilter.value
         : vehList.first.id;
     var status = AppConstants.resaleStatuses[2]; // Listed For Sale
-    final askCtrl = TextEditingController();
-    final expCtrl = TextEditingController();
+    final latestVal = controller.valuations.firstWhereOrNull((v) => v.vehicleId == vehId);
+    final askCtrl = TextEditingController(
+      text: latestVal != null ? latestVal.estimatedMarketValue.toStringAsFixed(0) : '',
+    );
+    final expCtrl = TextEditingController(
+      text: latestVal != null ? latestVal.estimatedMarketValue.toStringAsFixed(0) : '',
+    );
     final actCtrl = TextEditingController();
-    final sellExpCtrl = TextEditingController(text: '0.00');
+    final sellExpCtrl = TextEditingController();
     final loanBalCtrl = TextEditingController();
+
+    Future<void> prefillLoanAndVal(String targetVehId) async {
+      final loans = await LoanLeaseRepository().getLoans(vehicleId: targetVehId, status: 'Active');
+      if (loans.isNotEmpty) {
+        final l = loans.first;
+        final summary = await LoanLeaseRepository().getLoanBalanceSummary(l);
+        final estBal = l.manualRemainingBalance ?? (summary['estimatedRemaining'] as double? ?? 0.0);
+        if (estBal > 0 && loanBalCtrl.text.trim().isEmpty) {
+          loanBalCtrl.text = estBal.toStringAsFixed(2);
+        }
+      }
+      final v = controller.valuations.firstWhereOrNull((x) => x.vehicleId == targetVehId);
+      if (v != null) {
+        if (askCtrl.text.trim().isEmpty) askCtrl.text = v.estimatedMarketValue.toStringAsFixed(0);
+        if (expCtrl.text.trim().isEmpty) expCtrl.text = v.estimatedMarketValue.toStringAsFixed(0);
+      }
+    }
+
+    prefillLoanAndVal(vehId);
 
     await showDialog(
       context: context,
@@ -200,11 +233,18 @@ class _ValuationResaleViewState extends State<ValuationResaleView> with SingleTi
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
+                  key: ValueKey('res_veh_$vehId'),
                   initialValue: vehId,
                   decoration: const InputDecoration(labelText: 'Vehicle'),
                   items: vehList.map((v) => DropdownMenuItem(value: v.id, child: Text(v.name))).toList(),
                   onChanged: (v) {
-                    if (v != null) setS(() => vehId = v);
+                    if (v != null) {
+                      setS(() {
+                        vehId = v;
+                        loanBalCtrl.clear();
+                      });
+                      prefillLoanAndVal(v);
+                    }
                   },
                 ),
                 const SizedBox(height: 8),
@@ -217,15 +257,15 @@ class _ValuationResaleViewState extends State<ValuationResaleView> with SingleTi
                   },
                 ),
                 const SizedBox(height: 8),
-                TextField(controller: askCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Asking Price (${AppFormatters.currencySymbol})')),
+                TextField(controller: askCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Asking Price (${AppFormatters.currencySymbol})', hintText: '0.00')),
                 const SizedBox(height: 8),
-                TextField(controller: expCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Expected Selling Price (${AppFormatters.currencySymbol})')),
+                TextField(controller: expCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Expected Selling Price (${AppFormatters.currencySymbol})', hintText: '0.00')),
                 const SizedBox(height: 8),
-                TextField(controller: actCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Actual Selling Price (if sold)')),
+                TextField(controller: actCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Actual Selling Price (if sold)', hintText: '0.00')),
                 const SizedBox(height: 8),
-                TextField(controller: sellExpCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Selling Expenses (${AppFormatters.currencySymbol})')),
+                TextField(controller: sellExpCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Selling Expenses (${AppFormatters.currencySymbol})', hintText: '0.00')),
                 const SizedBox(height: 8),
-                TextField(controller: loanBalCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Outstanding Loan Balance (${AppFormatters.currencySymbol})')),
+                TextField(controller: loanBalCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Outstanding Loan Balance (${AppFormatters.currencySymbol})', hintText: 'Auto-filled from active loan if available')),
                 const SizedBox(height: 10),
                 const Text(
                   'US Sale Checklist: Clean Title / Lien Release, Bill of Sale, Odometer Disclosure, & DMV Release of Liability.',
@@ -285,7 +325,7 @@ class _ValuationResaleViewState extends State<ValuationResaleView> with SingleTi
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+            padding: const EdgeInsets.fromLTRB(6, 10, 6, 6),
             child: Obx(() {
               final vehicles = controller.allVehicles;
               final currentValue = vehicles.any((v) => v.id == controller.selectedVehicleFilter.value)
@@ -339,7 +379,7 @@ class _ValuationResaleViewState extends State<ValuationResaleView> with SingleTi
                           onAction: () => _showAddValuationDialog(controller),
                         )
                       : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                          padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                           itemCount: controller.valuations.length,
                           separatorBuilder: (_, _) => const SizedBox(height: 10),
                           itemBuilder: (ctx, idx) {
@@ -435,7 +475,7 @@ class _ValuationResaleViewState extends State<ValuationResaleView> with SingleTi
                           onAction: () => _showAddResaleDialog(controller),
                         )
                       : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                          padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                           itemCount: controller.resaleRecords.length,
                           separatorBuilder: (_, _) => const SizedBox(height: 10),
                           itemBuilder: (ctx, idx) {
@@ -510,7 +550,7 @@ class _ValuationResaleViewState extends State<ValuationResaleView> with SingleTi
                           message: 'Add a vehicle to view its ownership financial summary and operating costs.',
                         )
                       : ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                          padding: const EdgeInsets.fromLTRB(6, 8, 6, 28),
                           children: [
                             HeroBannerCard(
                               title: controller.summaryVehicleName.value.isNotEmpty

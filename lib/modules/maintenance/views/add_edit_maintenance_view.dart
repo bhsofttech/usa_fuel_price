@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
-import 'package:usa_gas_price/routes/app_routes.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_card.dart';
@@ -61,6 +61,7 @@ class _AddEditMaintenanceViewState extends State<AddEditMaintenanceView> {
   List<PaymentMethodModel> _paymentMethods = [];
   bool _isSaving = false;
   bool _expandOptional = false;
+  bool _titleManuallyEdited = false;
 
   @override
   void initState() {
@@ -68,14 +69,14 @@ class _AddEditMaintenanceViewState extends State<AddEditMaintenanceView> {
     final editRec = widget.recordToEdit ?? (Get.arguments is MaintenanceRecordModel ? Get.arguments as MaintenanceRecordModel : null);
     final passedArgs = Get.arguments is Map ? Get.arguments as Map : null;
     final controller = Get.find<MaintenanceController>();
+    _titleManuallyEdited = editRec != null;
 
     _selectedVehicleId = editRec?.vehicleId ??
-        widget.initialVehicleId ??
-        passedArgs?['vehicleId'] ??
-        (controller.activeVehicles.isNotEmpty
-            ? (controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ??
-                controller.activeVehicles.first.id)
-            : null);
+        resolveDefaultVehicleId(
+          controller.activeVehicles,
+          explicitVehicleId: widget.initialVehicleId ?? passedArgs?['vehicleId'],
+          controllerFilterVehicleId: controller.selectedVehicleFilter.value,
+        );
 
     double initialOdo = editRec?.odometer ?? 0.0;
     if (editRec == null && _selectedVehicleId != null) {
@@ -88,10 +89,10 @@ class _AddEditMaintenanceViewState extends State<AddEditMaintenanceView> {
     _providerController = TextEditingController(text: editRec?.providerName ?? '');
     _garageController = TextEditingController(text: editRec?.garageName ?? '');
     _locationController = TextEditingController(text: editRec?.location ?? '');
-    _laborCostController = TextEditingController(text: editRec != null ? editRec.laborCost.toStringAsFixed(2) : '');
-    _partsCostController = TextEditingController(text: editRec != null ? editRec.partsCost.toStringAsFixed(2) : '');
-    _additionalCostController = TextEditingController(text: editRec != null ? editRec.additionalCost.toStringAsFixed(2) : '');
-    _totalCostController = TextEditingController(text: editRec != null ? editRec.totalCost.toStringAsFixed(2) : '0.00');
+    _laborCostController = TextEditingController(text: editRec != null && editRec.laborCost > 0 ? editRec.laborCost.toStringAsFixed(2) : '');
+    _partsCostController = TextEditingController(text: editRec != null && editRec.partsCost > 0 ? editRec.partsCost.toStringAsFixed(2) : '');
+    _additionalCostController = TextEditingController(text: editRec != null && editRec.additionalCost > 0 ? editRec.additionalCost.toStringAsFixed(2) : '');
+    _totalCostController = TextEditingController(text: editRec != null && editRec.totalCost > 0 ? editRec.totalCost.toStringAsFixed(2) : '');
     _partsReplacedController = TextEditingController(text: editRec?.partsReplaced ?? '');
     _descriptionController = TextEditingController(text: editRec?.description ?? '');
     _notesController = TextEditingController(text: editRec?.notes ?? '');
@@ -131,6 +132,9 @@ class _AddEditMaintenanceViewState extends State<AddEditMaintenanceView> {
         if (_selectedCategoryId == null && catList.isNotEmpty) {
           _selectedCategoryId = catList.first.id;
           _selectedCategoryName = catList.first.name;
+          if (!isEditing && !_titleManuallyEdited && _titleController.text.trim().isEmpty) {
+            _titleController.text = catList.first.name;
+          }
         }
 
         if (_selectedPaymentMethodId == null && !isEditing && pmList.isNotEmpty) {
@@ -164,25 +168,14 @@ class _AddEditMaintenanceViewState extends State<AddEditMaintenanceView> {
     final labor = double.tryParse(_laborCostController.text.trim()) ?? 0.0;
     final parts = double.tryParse(_partsCostController.text.trim()) ?? 0.0;
     final addl = double.tryParse(_additionalCostController.text.trim()) ?? 0.0;
-    _totalCostController.text = (labor + parts + addl).toStringAsFixed(2);
-  }
-
-  Future<void> _selectDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _serviceDate,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-    );
-    if (picked != null && mounted) {
-      setState(() {
-        _serviceDate = picked;
-        _dateController.text = AppFormatters.date(picked);
-      });
-    }
+    final sum = labor + parts + addl;
+    _totalCostController.text = sum > 0 ? sum.toStringAsFixed(2) : '';
   }
 
   Future<void> _submitForm() async {
+    if (_titleController.text.trim().isEmpty && _selectedCategoryName != null) {
+      _titleController.text = _selectedCategoryName!;
+    }
     if (!_formKey.currentState!.validate()) return;
     if (_selectedVehicleId == null) {
       AppFeedback.showWarning('Please add or select a vehicle first.');
@@ -196,7 +189,8 @@ class _AddEditMaintenanceViewState extends State<AddEditMaintenanceView> {
     final labor = double.tryParse(_laborCostController.text.trim()) ?? 0.0;
     final parts = double.tryParse(_partsCostController.text.trim()) ?? 0.0;
     final addl = double.tryParse(_additionalCostController.text.trim()) ?? 0.0;
-    final total = double.tryParse(_totalCostController.text.trim()) ?? (labor + parts + addl);
+    final parsedTotal = double.tryParse(_totalCostController.text.trim());
+    final total = parsedTotal ?? (labor + parts + addl);
     final odo = double.parse(_odometerController.text.trim());
 
     final success = await controller.saveRecord(
@@ -246,44 +240,36 @@ class _AddEditMaintenanceViewState extends State<AddEditMaintenanceView> {
           final vehicles = controller.activeVehicles;
           if ((_selectedVehicleId == null || !vehicles.any((v) => v.id == _selectedVehicleId)) &&
               vehicles.isNotEmpty) {
-            final match = vehicles.firstWhereOrNull((v) => v.isDefault) ?? vehicles.first;
-            _selectedVehicleId = match.id;
+            final resolvedId = resolveDefaultVehicleId(
+              vehicles,
+              explicitVehicleId: widget.initialVehicleId,
+              controllerFilterVehicleId: controller.selectedVehicleFilter.value,
+            );
+            _selectedVehicleId = resolvedId;
+            final match = vehicles.firstWhereOrNull((v) => v.id == resolvedId) ?? vehicles.first;
             if (_odometerController.text.isEmpty && match.currentOdometer > 0) {
               _odometerController.text = match.currentOdometer.toStringAsFixed(0);
             }
           }
           final validVehicleValue =
               vehicles.any((v) => v.id == _selectedVehicleId) ? _selectedVehicleId : null;
+          final now = DateTime.now();
+          final recentProviders = <String>{
+            ...controller.records
+                .map((r) => r.providerName.trim())
+                .where((p) => p.isNotEmpty),
+            'Self / DIY',
+            'Dealership',
+            'Local Auto Shop',
+          }.take(6).toList();
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 36),
             children: [
-              if (vehicles.isEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.info_outline_rounded, color: AppColors.warning),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          'No active vehicles found. Add a vehicle first.',
-                          style: TextStyle(fontSize: 12.5),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => Get.toNamed(AppRoutes.addVehicle),
-                        child: const Text('Add Vehicle'),
-                      ),
-                    ],
-                  ),
+              if (vehicles.isEmpty)
+                EmptyVehicleBanner(
+                  message: 'No active vehicles found. Add a vehicle first.',
+                  onVehicleAdded: () => controller.loadVehicles(),
                 ),
-              ],
 
               FormSectionCard(
                 title: 'Service Summary',
@@ -312,14 +298,6 @@ class _AddEditMaintenanceViewState extends State<AddEditMaintenanceView> {
                     validator: (v) => v == null ? 'Please select a vehicle' : null,
                   ),
                   const SizedBox(height: 12),
-                  CustomTextField(
-                    label: 'Service Title',
-                    hint: 'e.g. Oil Change, Brake Pad Service',
-                    controller: _titleController,
-                    isRequired: true,
-                    validator: (v) => AppValidators.required(v, 'Service title'),
-                  ),
-                  const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
@@ -343,6 +321,9 @@ class _AddEditMaintenanceViewState extends State<AddEditMaintenanceView> {
                               _selectedCategoryId = val;
                               _selectedCategoryName =
                                   _categories.firstWhereOrNull((c) => c.id == val)?.name;
+                              if (!_titleManuallyEdited && _selectedCategoryName != null) {
+                                _titleController.text = _selectedCategoryName!;
+                              }
                             });
                           },
                           isRequired: true,
@@ -362,19 +343,37 @@ class _AddEditMaintenanceViewState extends State<AddEditMaintenanceView> {
                     ],
                   ),
                   const SizedBox(height: 12),
+                  CustomTextField(
+                    label: 'Service Title',
+                    hint: 'Auto-fills from category or enter custom title',
+                    controller: _titleController,
+                    isRequired: true,
+                    onChanged: (val) => _titleManuallyEdited = val.trim().isNotEmpty,
+                    validator: (v) => AppValidators.required(v, 'Service title'),
+                  ),
+                  const SizedBox(height: 12),
+                  SmartDateField(
+                    label: 'Service Date',
+                    value: _serviceDate,
+                    firstDate: DateTime(2000),
+                    lastDate: now.add(const Duration(days: 365)),
+                    isRequired: true,
+                    quickDates: [
+                      (label: 'Today', date: now),
+                      (label: 'Yesterday', date: now.subtract(const Duration(days: 1))),
+                    ],
+                    onChanged: (picked) {
+                      if (picked != null) {
+                        setState(() {
+                          _serviceDate = picked;
+                          _dateController.text = AppFormatters.date(picked);
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Service Date',
-                          controller: _dateController,
-                          readOnly: true,
-                          onTap: _selectDate,
-                          isRequired: true,
-                          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
                       Expanded(
                         child: CustomTextField(
                           label: 'Odometer',
@@ -394,31 +393,17 @@ class _AddEditMaintenanceViewState extends State<AddEditMaintenanceView> {
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Mechanic / Provider',
-                          hint: 'e.g. Dealership, Self',
-                          controller: _providerController,
-                          isRequired: true,
-                          validator: (v) => AppValidators.required(v, 'Provider name'),
-                        ),
-                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: CustomTextField(
                           label: 'Total Cost',
                           hint: '0.00',
                           controller: _totalCostController,
-                          isRequired: true,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d*'))],
-                          validator: (v) =>
-                              AppValidators.positiveNumber(v, 'Total cost', allowZero: true),
+                          validator: (v) => (v == null || v.trim().isEmpty)
+                              ? null
+                              : AppValidators.positiveNumber(v, 'Total cost', allowZero: true),
                           prefixIcon: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                             child: Text(
@@ -429,6 +414,26 @@ class _AddEditMaintenanceViewState extends State<AddEditMaintenanceView> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  CustomTextField(
+                    label: 'Mechanic / Provider',
+                    hint: 'e.g. Dealership, Self',
+                    controller: _providerController,
+                    isRequired: true,
+                    onChanged: (_) => setState(() {}),
+                    validator: (v) => AppValidators.required(v, 'Provider name'),
+                  ),
+                  QuickSuggestionChips(
+                    options: recentProviders
+                        .map(
+                          (p) => QuickChipOption(
+                            label: p,
+                            selected: _providerController.text.trim().toLowerCase() == p.toLowerCase(),
+                            onTap: () => setState(() => _providerController.text = p),
+                          ),
+                        )
+                        .toList(),
                   ),
                   if (!isEditing) ...[
                     const SizedBox(height: 10),

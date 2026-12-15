@@ -59,6 +59,7 @@ class CustomDropdown<T> extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         DropdownButtonFormField<T>(
+          key: ValueKey(effectiveValue),
           initialValue: effectiveValue,
           items: items,
           onChanged: onChanged,

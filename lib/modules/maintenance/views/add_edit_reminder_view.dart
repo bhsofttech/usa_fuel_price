@@ -5,13 +5,13 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_card.dart';
 import '../../../core/widgets/custom_dropdown.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/maintenance_reminder_model.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/maintenance_controller.dart';
 import '../controllers/reminder_controller.dart';
 
@@ -41,12 +41,14 @@ class _AddEditReminderViewState extends State<AddEditReminderView> {
   final TextEditingController _recurrenceIntervalController = TextEditingController();
   bool _notificationEnabled = true;
   bool _isSaving = false;
+  bool _titleManuallyEdited = false;
 
   @override
   void initState() {
     super.initState();
     final rem = widget.reminder ??
         (Get.arguments is MaintenanceReminderModel ? Get.arguments as MaintenanceReminderModel : null);
+    _titleManuallyEdited = rem != null;
 
     if (rem != null) {
       _selectedVehicleId = rem.vehicleId;
@@ -66,12 +68,13 @@ class _AddEditReminderViewState extends State<AddEditReminderView> {
         _recurrenceOption = _normalizeRecurrenceUnit(rem.recurrenceUnit!);
       }
     } else {
-      _selectedVehicleId = _controller.activeVehicles.isNotEmpty
-          ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ??
-              _controller.activeVehicles.first.id)
-          : '';
-      _titleController = TextEditingController();
+      _selectedVehicleId = resolveDefaultVehicleId(
+            _controller.activeVehicles,
+            controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+          ) ??
+          '';
       _selectedCategory = AppConstants.defaultServiceCategories.first['name'] as String;
+      _titleController = TextEditingController(text: _selectedCategory);
       _selectedReminderType = 'Date and Mileage-Based Reminder';
       _selectedPriority = 'Medium';
       _dueOdoController = TextEditingController();
@@ -145,8 +148,11 @@ class _AddEditReminderViewState extends State<AddEditReminderView> {
         child: Obx(() {
           final vehicles = _controller.activeVehicles;
           if (_selectedVehicleId.isEmpty && vehicles.isNotEmpty) {
-            _selectedVehicleId =
-                vehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? vehicles.first.id;
+            _selectedVehicleId = resolveDefaultVehicleId(
+                  vehicles,
+                  controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+                ) ??
+                vehicles.first.id;
           }
           final currOdo = _getCurrentVehicleOdometer();
           final catNames = maintCtrl.categories.map((c) => c.name).toSet().toList();
@@ -155,35 +161,13 @@ class _AddEditReminderViewState extends State<AddEditReminderView> {
           }
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 36),
             children: [
-              if (vehicles.isEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.info_outline_rounded, color: AppColors.warning),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          'No active vehicles found. Add a vehicle first.',
-                          style: TextStyle(fontSize: 12.5),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => Get.toNamed(AppRoutes.addVehicle),
-                        child: const Text('Add Vehicle'),
-                      ),
-                    ],
-                  ),
+              if (vehicles.isEmpty)
+                EmptyVehicleBanner(
+                  message: 'No active vehicles found. Add a vehicle first.',
+                  onVehicleAdded: () => _controller.loadVehicles(),
                 ),
-              ],
 
               FormSectionCard(
                 title: 'Vehicle & Service',
@@ -213,14 +197,6 @@ class _AddEditReminderViewState extends State<AddEditReminderView> {
                     ),
                   ],
                   const SizedBox(height: 12),
-                  CustomTextField(
-                    label: 'Reminder Title',
-                    isRequired: true,
-                    hint: 'e.g. Oil Change, Brake Inspection',
-                    controller: _titleController,
-                    validator: (val) => AppValidators.required(val, 'Title'),
-                  ),
-                  const SizedBox(height: 12),
                   CustomDropdown<String>(
                     label: 'Service Category',
                     isRequired: true,
@@ -230,12 +206,21 @@ class _AddEditReminderViewState extends State<AddEditReminderView> {
                       if (val != null) {
                         setState(() {
                           _selectedCategory = val;
-                          if (_titleController.text.trim().isEmpty) {
+                          if (!_titleManuallyEdited || _titleController.text.trim().isEmpty) {
                             _titleController.text = val;
                           }
                         });
                       }
                     },
+                  ),
+                  const SizedBox(height: 12),
+                  CustomTextField(
+                    label: 'Reminder Title',
+                    isRequired: true,
+                    hint: 'Auto-fills from category or type custom title',
+                    controller: _titleController,
+                    onChanged: (val) => _titleManuallyEdited = val.trim().isNotEmpty,
+                    validator: (val) => AppValidators.required(val, 'Title'),
                   ),
                 ],
               ),
@@ -263,46 +248,20 @@ class _AddEditReminderViewState extends State<AddEditReminderView> {
                   ),
                   if (_usesDate) ...[
                     const SizedBox(height: 12),
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: AppColors.adaptiveBorderSoft(context)),
-                      ),
-                      tileColor: AppColors.adaptiveSurfaceVariant(context).withValues(alpha: 0.55),
-                      title: const Text(
-                        'Due Date *',
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
-                      ),
-                      subtitle: Text(
-                        _selectedDueDate != null
-                            ? Formatters.date(_selectedDueDate!)
-                            : 'Select due date',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: _selectedDueDate != null
-                              ? AppColors.adaptiveTextPrimary(context)
-                              : AppColors.adaptiveTextMuted(context),
-                        ),
-                      ),
-                      trailing: Icon(
-                        Icons.calendar_today_rounded,
-                        size: 20,
-                        color: AppColors.adaptivePrimaryIcon(context),
-                      ),
-                      onTap: () async {
-                        final picked = await showDatePicker(
-                          context: context,
-                          initialDate:
-                              _selectedDueDate ?? DateTime.now().add(const Duration(days: 30)),
-                          firstDate: DateTime.now().subtract(const Duration(days: 30)),
-                          lastDate: DateTime.now().add(const Duration(days: 3650)),
-                        );
-                        if (picked != null && mounted) {
-                          setState(() => _selectedDueDate = picked);
-                        }
-                      },
+                    SmartDateField(
+                      label: 'Due Date',
+                      hint: 'Select due date',
+                      value: _selectedDueDate,
+                      firstDate: DateTime.now().subtract(const Duration(days: 30)),
+                      lastDate: DateTime.now().add(const Duration(days: 3650)),
+                      isRequired: true,
+                      quickDates: [
+                        (label: '+1 Mo', date: DateTime.now().add(const Duration(days: 30))),
+                        (label: '+3 Mo', date: DateTime.now().add(const Duration(days: 90))),
+                        (label: '+6 Mo', date: DateTime.now().add(const Duration(days: 180))),
+                        (label: '+1 Yr', date: DateTime.now().add(const Duration(days: 365))),
+                      ],
+                      onChanged: (picked) => setState(() => _selectedDueDate = picked),
                     ),
                   ],
                   if (_usesMileage) ...[
@@ -313,6 +272,7 @@ class _AddEditReminderViewState extends State<AddEditReminderView> {
                       hint: 'e.g. 60000',
                       controller: _dueOdoController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      onChanged: (_) => setState(() {}),
                       validator: (val) {
                         if (_usesMileage) {
                           return AppValidators.positiveNumber(
@@ -323,6 +283,17 @@ class _AddEditReminderViewState extends State<AddEditReminderView> {
                         }
                         return null;
                       },
+                    ),
+                    QuickSuggestionChips(
+                      options: [3000, 5000, 7500, 10000].map((offset) {
+                        final base = currOdo ?? 0.0;
+                        final target = (base + offset).round();
+                        return QuickChipOption(
+                          label: '+${offset ~/ 1000}${offset % 1000 == 0 ? 'k' : '.5k'} ($target)',
+                          selected: _dueOdoController.text.trim() == target.toString(),
+                          onTap: () => setState(() => _dueOdoController.text = target.toString()),
+                        );
+                      }).toList(),
                     ),
                   ],
                   const SizedBox(height: 12),
@@ -348,6 +319,47 @@ class _AddEditReminderViewState extends State<AddEditReminderView> {
                 title: 'Repeat & Notifications',
                 icon: Icons.repeat_rounded,
                 children: [
+                  QuickSuggestionChips(
+                    caption: 'Quick Repeat Presets',
+                    options: [
+                      QuickChipOption(
+                        label: 'One-time',
+                        selected: _recurrenceOption == 'none',
+                        onTap: () => setState(() {
+                          _recurrenceOption = 'none';
+                          _recurrenceIntervalController.clear();
+                        }),
+                      ),
+                      QuickChipOption(
+                        label: '6 Mo',
+                        selected: _recurrenceOption == 'Months' &&
+                            _recurrenceIntervalController.text.trim() == '6',
+                        onTap: () => setState(() {
+                          _recurrenceOption = 'Months';
+                          _recurrenceIntervalController.text = '6';
+                        }),
+                      ),
+                      QuickChipOption(
+                        label: '1 Yr',
+                        selected: _recurrenceOption == 'Years' &&
+                            _recurrenceIntervalController.text.trim() == '1',
+                        onTap: () => setState(() {
+                          _recurrenceOption = 'Years';
+                          _recurrenceIntervalController.text = '1';
+                        }),
+                      ),
+                      QuickChipOption(
+                        label: '5,000 mi',
+                        selected: _recurrenceOption == 'Miles' &&
+                            _recurrenceIntervalController.text.trim() == '5000',
+                        onTap: () => setState(() {
+                          _recurrenceOption = 'Miles';
+                          _recurrenceIntervalController.text = '5000';
+                        }),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   CustomDropdown<String>(
                     label: 'Repeat Rule',
                     value: _recurrenceOption,

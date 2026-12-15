@@ -1,6 +1,9 @@
+import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+
 import 'core/constants/app_constants.dart';
 import 'core/database/database_helper.dart';
 import 'core/theme/app_theme.dart';
@@ -16,6 +19,8 @@ Future<void> main() async {
   // Initialize SQLite database
   await DatabaseHelper.instance.database;
 
+  await Firebase.initializeApp();
+
   // Initialize local notifications & load persisted user preferences
   await NotificationService.instance.init();
   final appSettings = await AppSettingsRepository().loadSettings();
@@ -29,18 +34,36 @@ Future<void> main() async {
   SystemChrome.setSystemUIOverlayStyle(
     SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      statusBarIconBrightness:
-          initialThemeMode == ThemeMode.dark ? Brightness.light : Brightness.dark,
+      statusBarIconBrightness: initialThemeMode == ThemeMode.dark
+          ? Brightness.light
+          : Brightness.dark,
     ),
   );
 
   runApp(CarExpenseTrackerApp(initialThemeMode: initialThemeMode));
 }
 
-class CarExpenseTrackerApp extends StatelessWidget {
+class CarExpenseTrackerApp extends StatefulWidget {
   final ThemeMode initialThemeMode;
 
-  const CarExpenseTrackerApp({super.key, this.initialThemeMode = ThemeMode.system});
+  const CarExpenseTrackerApp({
+    super.key,
+    this.initialThemeMode = ThemeMode.system,
+  });
+
+  @override
+  State<CarExpenseTrackerApp> createState() => _CarExpenseTrackerAppState();
+}
+
+class _CarExpenseTrackerAppState extends State<CarExpenseTrackerApp> {
+  final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    // Enable Firebase Analytics auto-tracking (works immediately)
+    FirebaseAnalyticsObserver(analytics: analytics);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +73,7 @@ class CarExpenseTrackerApp extends StatelessWidget {
       scaffoldMessengerKey: AppFeedback.messengerKey,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: initialThemeMode,
+      themeMode: widget.initialThemeMode,
       initialBinding: InitialBinding(),
       initialRoute: AppPages.initial,
       getPages: AppPages.routes,

@@ -5,6 +5,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_card.dart';
@@ -12,7 +13,6 @@ import '../../../core/widgets/custom_dropdown.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/battery_record_model.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/battery_controller.dart';
 
 class AddEditBatteryView extends StatefulWidget {
@@ -115,10 +115,11 @@ class _AddEditBatteryViewState extends State<AddEditBatteryView> {
           b.receiptPath != null ||
           (b.notes?.isNotEmpty ?? false);
     } else {
-      _selectedVehicleId = _controller.activeVehicles.isNotEmpty
-          ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ??
-              _controller.activeVehicles.first.id)
-          : '';
+      _selectedVehicleId = resolveDefaultVehicleId(
+            _controller.activeVehicles,
+            controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+          ) ??
+          '';
       _brandController = TextEditingController();
       _modelController = TextEditingController();
       _selectedBatteryType = AppConstants.batteryTypes.first;
@@ -177,40 +178,23 @@ class _AddEditBatteryViewState extends State<AddEditBatteryView> {
         child: Obx(() {
           final vehicles = _controller.activeVehicles;
           if (_selectedVehicleId.isEmpty && vehicles.isNotEmpty) {
-            _selectedVehicleId =
-                vehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? vehicles.first.id;
+            _selectedVehicleId = resolveDefaultVehicleId(
+                  vehicles,
+                  controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+                ) ??
+                vehicles.first.id;
+            _prefillOdometer();
           }
+          final now = DateTime.now();
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+            padding: const EdgeInsets.fromLTRB(6, 12, 6, 36),
             children: [
-              if (vehicles.isEmpty) ...[
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  margin: const EdgeInsets.only(bottom: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.warning.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.warning.withValues(alpha: 0.4)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.info_outline_rounded, color: AppColors.warning),
-                      const SizedBox(width: 10),
-                      const Expanded(
-                        child: Text(
-                          'No active vehicles found. Add a vehicle first.',
-                          style: TextStyle(fontSize: 12.5),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => Get.toNamed(AppRoutes.addVehicle),
-                        child: const Text('Add Vehicle'),
-                      ),
-                    ],
-                  ),
+              if (vehicles.isEmpty)
+                EmptyVehicleBanner(
+                  message: 'No active vehicles found. Add a vehicle first.',
+                  onVehicleAdded: () => _controller.loadVehicles(),
                 ),
-              ],
 
               FormSectionCard(
                 title: 'Essential Info',
@@ -241,8 +225,9 @@ class _AddEditBatteryViewState extends State<AddEditBatteryView> {
                         child: CustomTextField(
                           label: 'Brand',
                           isRequired: true,
-                          hint: 'e.g. Battery Brand',
+                          hint: 'e.g. OEM Battery, AGM Battery, Heavy-Duty',
                           controller: _brandController,
+                          onChanged: (_) => setState(() {}),
                           validator: (val) => AppValidators.required(val, 'Brand'),
                         ),
                       ),
@@ -258,6 +243,19 @@ class _AddEditBatteryViewState extends State<AddEditBatteryView> {
                       ),
                     ],
                   ),
+                  if (!isEditing)
+                    QuickSuggestionChips(
+                      options: ['OEM', 'AGM Standard', 'Heavy-Duty', 'Performance', 'Deep-Cycle', 'Aftermarket']
+                          .map(
+                            (b) => QuickChipOption(
+                              label: b,
+                              selected:
+                                  _brandController.text.trim().toLowerCase() == b.toLowerCase(),
+                              onTap: () => setState(() => _brandController.text = b),
+                            ),
+                          )
+                          .toList(),
+                    ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
@@ -293,44 +291,34 @@ class _AddEditBatteryViewState extends State<AddEditBatteryView> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Install Date',
-                          isRequired: true,
-                          controller: _installDateController,
-                          readOnly: true,
-                          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-                          onTap: () async {
-                            final picked = await showDatePicker(
-                              context: context,
-                              initialDate: _installDate,
-                              firstDate: DateTime(2000),
-                              lastDate: DateTime.now().add(const Duration(days: 30)),
-                            );
-                            if (picked != null && mounted) {
-                              setState(() {
-                                _installDate = picked;
-                                _installDateController.text = AppFormatters.date(picked);
-                              });
-                            }
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: CustomTextField(
-                          label: 'Odometer (${AppFormatters.distanceUnit})',
-                          isRequired: true,
-                          hint: 'e.g. 48000',
-                          controller: _installOdoController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          validator: (val) =>
-                              AppValidators.positiveNumber(val, 'Odometer', allowZero: true),
-                        ),
-                      ),
+                  SmartDateField(
+                    label: 'Install Date',
+                    value: _installDate,
+                    firstDate: DateTime(2000),
+                    lastDate: now.add(const Duration(days: 30)),
+                    isRequired: true,
+                    quickDates: [
+                      (label: 'Today', date: now),
+                      (label: 'Yesterday', date: now.subtract(const Duration(days: 1))),
                     ],
+                    onChanged: (picked) {
+                      if (picked != null) {
+                        setState(() {
+                          _installDate = picked;
+                          _installDateController.text = AppFormatters.date(picked);
+                        });
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  CustomTextField(
+                    label: 'Odometer (${AppFormatters.distanceUnit})',
+                    isRequired: true,
+                    hint: 'e.g. 48000',
+                    controller: _installOdoController,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    validator: (val) =>
+                        AppValidators.positiveNumber(val, 'Odometer', allowZero: true),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -338,13 +326,13 @@ class _AddEditBatteryViewState extends State<AddEditBatteryView> {
                       Expanded(
                         child: CustomTextField(
                           label: 'Battery Price',
-                          isRequired: true,
                           hint: '0.00',
                           controller: _priceController,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           onChanged: (_) => setState(() {}),
-                          validator: (val) =>
-                              AppValidators.positiveNumber(val, 'Battery price', allowZero: true),
+                          validator: (val) => (val == null || val.trim().isEmpty)
+                              ? null
+                              : AppValidators.positiveNumber(val, 'Battery price', allowZero: true),
                           prefixIcon: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
                             child: Text(
@@ -361,9 +349,21 @@ class _AddEditBatteryViewState extends State<AddEditBatteryView> {
                           hint: 'e.g. 36',
                           controller: _warrantyMonthsController,
                           keyboardType: TextInputType.number,
+                          onChanged: (_) => setState(() {}),
                         ),
                       ),
                     ],
+                  ),
+                  QuickSuggestionChips(
+                    options: ['24', '36', '48', '60']
+                        .map(
+                          (m) => QuickChipOption(
+                            label: '$m Mo Warranty',
+                            selected: _warrantyMonthsController.text.trim() == m,
+                            onTap: () => setState(() => _warrantyMonthsController.text = m),
+                          ),
+                        )
+                        .toList(),
                   ),
                   if (!isEditing) ...[
                     const SizedBox(height: 10),

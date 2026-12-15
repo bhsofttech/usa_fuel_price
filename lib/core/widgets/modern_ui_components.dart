@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import '../../routes/app_routes.dart';
 import '../constants/app_colors.dart';
+import '../utils/formatters.dart';
 import 'custom_card.dart';
 
 /// Semantic status/category badge pill used uniformly across cards and details.
@@ -76,7 +79,7 @@ class SearchFilterBar extends StatelessWidget {
     required this.searchQuery,
     this.onClear,
     this.trailingFilter,
-    this.padding = const EdgeInsets.fromLTRB(16, 12, 16, 8),
+    this.padding = const EdgeInsets.fromLTRB(6, 12, 6, 8),
   });
 
   @override
@@ -242,7 +245,7 @@ class SummaryStatStrip extends StatelessWidget {
   const SummaryStatStrip({
     super.key,
     required this.items,
-    this.margin = const EdgeInsets.fromLTRB(16, 4, 16, 8),
+    this.margin = const EdgeInsets.fromLTRB(6, 4, 6, 8),
   });
 
   @override
@@ -782,6 +785,437 @@ class FormSectionCard extends StatelessWidget {
           const SizedBox(height: 14),
           ...children,
         ],
+      ),
+    );
+  }
+}
+
+/// Shared warning banner when no active vehicle exists, with direct route to add one.
+class EmptyVehicleBanner extends StatelessWidget {
+  final String message;
+  final VoidCallback? onVehicleAdded;
+
+  const EmptyVehicleBanner({
+    super.key,
+    this.message = 'No active vehicles found. Add one first.',
+    this.onVehicleAdded,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.warningLight,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppColors.warning.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.warning_amber_rounded,
+            color: AppColors.warning,
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              Get.toNamed(AppRoutes.addVehicle)?.then((_) {
+                onVehicleAdded?.call();
+              });
+            },
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('Add Car'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Option item for [QuickSuggestionChips].
+class QuickChipOption {
+  final String label;
+  final VoidCallback onTap;
+  final bool selected;
+  final IconData? icon;
+
+  const QuickChipOption({
+    required this.label,
+    required this.onTap,
+    this.selected = false,
+    this.icon,
+  });
+}
+
+/// Compact row/wrap of one-tap suggestion chips to speed up data entry.
+class QuickSuggestionChips extends StatelessWidget {
+  final List<QuickChipOption> options;
+  final String? caption;
+  final EdgeInsetsGeometry padding;
+
+  const QuickSuggestionChips({
+    super.key,
+    required this.options,
+    this.caption,
+    this.padding = const EdgeInsets.only(top: 8),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (options.isEmpty) return const SizedBox.shrink();
+    final accent = AppColors.adaptiveAccent(context);
+    final isDark = AppColors.isDark(context);
+    return Padding(
+      padding: padding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (caption != null) ...[
+            Text(
+              caption!,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.adaptiveTextMuted(context),
+              ),
+            ),
+            const SizedBox(height: 5),
+          ],
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: options.map((opt) {
+              return InkWell(
+                onTap: opt.onTap,
+                borderRadius: BorderRadius.circular(16),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 140),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: opt.selected
+                        ? accent.withValues(alpha: isDark ? 0.24 : 0.13)
+                        : AppColors.adaptiveSurfaceVariant(context),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: opt.selected
+                          ? accent
+                          : AppColors.adaptiveBorderSoft(context),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (opt.icon != null) ...[
+                        Icon(
+                          opt.icon,
+                          size: 13,
+                          color: opt.selected
+                              ? accent
+                              : AppColors.adaptiveTextSecondary(context),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      Text(
+                        opt.label,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight:
+                              opt.selected ? FontWeight.w700 : FontWeight.w600,
+                          color: opt.selected
+                              ? accent
+                              : AppColors.adaptiveTextPrimary(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Consistent date input field showing formatted dates while optionally syncing an ISO `yyyy-MM-dd` controller.
+class SmartDateField extends StatefulWidget {
+  final String label;
+  final String? hint;
+  final DateTime? value;
+  final ValueChanged<DateTime?>? onChanged;
+  final TextEditingController? isoController;
+  final DateTime? firstDate;
+  final DateTime? lastDate;
+  final bool isRequired;
+  final bool allowClear;
+  final String? Function(String?)? validator;
+  final List<({String label, DateTime date})> quickDates;
+
+  const SmartDateField({
+    super.key,
+    required this.label,
+    this.hint,
+    this.value,
+    this.onChanged,
+    this.isoController,
+    this.firstDate,
+    this.lastDate,
+    this.isRequired = false,
+    this.allowClear = false,
+    this.validator,
+    this.quickDates = const [],
+  });
+
+  @override
+  State<SmartDateField> createState() => _SmartDateFieldState();
+}
+
+class _SmartDateFieldState extends State<SmartDateField> {
+  late final TextEditingController _displayController;
+
+  @override
+  void initState() {
+    super.initState();
+    _displayController = TextEditingController();
+    widget.isoController?.addListener(_syncFromSource);
+    _syncFromSource();
+  }
+
+  @override
+  void didUpdateWidget(covariant SmartDateField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isoController != widget.isoController) {
+      oldWidget.isoController?.removeListener(_syncFromSource);
+      widget.isoController?.addListener(_syncFromSource);
+    }
+    if (oldWidget.value != widget.value ||
+        oldWidget.isoController != widget.isoController) {
+      _syncFromSource();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.isoController?.removeListener(_syncFromSource);
+    _displayController.dispose();
+    super.dispose();
+  }
+
+  DateTime? get _resolvedDate {
+    if (widget.isoController != null) {
+      final raw = widget.isoController!.text.trim();
+      if (raw.isEmpty) return null;
+      return DateTime.tryParse(raw);
+    }
+    return widget.value;
+  }
+
+  void _syncFromSource() {
+    final dt = _resolvedDate;
+    final formatted = dt != null
+        ? AppFormatters.date(dt)
+        : (widget.isoController?.text.trim() ?? '');
+    if (_displayController.text != formatted) {
+      _displayController.text = formatted;
+    }
+  }
+
+  void _applyDate(DateTime? dt) {
+    if (widget.isoController != null) {
+      widget.isoController!.text =
+          dt != null ? AppFormatters.dateToIso(dt) : '';
+    }
+    widget.onChanged?.call(dt);
+    _syncFromSource();
+    setState(() {});
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final minDate = widget.firstDate ?? DateTime(1980);
+    final maxDate = widget.lastDate ?? DateTime(2100);
+    var initial = _resolvedDate ?? now;
+    if (initial.isBefore(minDate)) initial = minDate;
+    if (initial.isAfter(maxDate)) initial = maxDate;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: minDate,
+      lastDate: maxDate,
+    );
+    if (picked != null) {
+      _applyDate(picked);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = _resolvedDate;
+    final hasValue = current != null ||
+        (widget.isoController?.text.trim().isNotEmpty ?? false);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Flexible(
+              child: Text(
+                widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.adaptiveTextSecondary(context),
+                  letterSpacing: -0.1,
+                ),
+              ),
+            ),
+            if (widget.isRequired)
+              const Text(
+                ' *',
+                style: TextStyle(
+                  color: AppColors.error,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: _displayController,
+          readOnly: true,
+          onTap: _pickDate,
+          validator: (_) {
+            final raw = widget.isoController != null
+                ? widget.isoController!.text.trim()
+                : (_resolvedDate != null
+                    ? AppFormatters.dateToIso(_resolvedDate!)
+                    : '');
+            if (widget.validator != null) {
+              return widget.validator!(raw);
+            }
+            if (widget.isRequired && raw.isEmpty) {
+              return '${widget.label} is required';
+            }
+            return null;
+          },
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: AppColors.adaptiveTextPrimary(context),
+          ),
+          decoration: InputDecoration(
+            hintText: widget.hint ?? 'Tap to select date',
+            prefixIcon: const Icon(Icons.calendar_today_rounded, size: 18),
+            suffixIcon: widget.allowClear && hasValue
+                ? IconButton(
+                    icon: const Icon(Icons.clear_rounded, size: 18),
+                    tooltip: 'Clear date',
+                    onPressed: () => _applyDate(null),
+                  )
+                : null,
+          ),
+        ),
+        if (widget.quickDates.isNotEmpty)
+          QuickSuggestionChips(
+            options: widget.quickDates.map((qd) {
+              final sameDay = current != null &&
+                  current.year == qd.date.year &&
+                  current.month == qd.date.month &&
+                  current.day == qd.date.day;
+              return QuickChipOption(
+                label: qd.label,
+                selected: sameDay,
+                onTap: () => _applyDate(qd.date),
+              );
+            }).toList(),
+          ),
+      ],
+    );
+  }
+}
+
+/// Progressive disclosure wrapper for secondary/optional fields inside forms.
+class OptionalFormSection extends StatelessWidget {
+  final String title;
+  final String? subtitle;
+  final IconData icon;
+  final Color? iconColor;
+  final bool initiallyExpanded;
+  final List<Widget> children;
+
+  const OptionalFormSection({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.icon = Icons.tune_rounded,
+    this.iconColor,
+    this.initiallyExpanded = false,
+    required this.children,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = iconColor ?? AppColors.adaptiveTextSecondary(context);
+    return CustomCard(
+      padding: EdgeInsets.zero,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: initiallyExpanded,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          leading: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 17, color: color),
+          ),
+          title: Text(
+            title,
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.adaptiveTextPrimary(context),
+              letterSpacing: -0.2,
+            ),
+          ),
+          subtitle: subtitle != null
+              ? Text(
+                  subtitle!,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.adaptiveTextMuted(context),
+                  ),
+                )
+              : null,
+          children: children,
+        ),
       ),
     );
   }

@@ -108,12 +108,19 @@ class _AddEditContactViewState extends State<AddEditContactView> {
   @override
   Widget build(BuildContext context) {
     final isEdit = _editRec != null;
+    final hasExtras = isEdit ||
+        _altPhoneCtrl.text.isNotEmpty ||
+        _emailCtrl.text.isNotEmpty ||
+        _addressCtrl.text.isNotEmpty ||
+        _relCtrl.text.isNotEmpty ||
+        _selectedVehicleId != null ||
+        _notesCtrl.text.isNotEmpty;
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? 'Edit Contact' : 'Add Emergency Contact')),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
           children: [
             FormSectionCard(
               title: 'Contact Information',
@@ -121,13 +128,16 @@ class _AddEditContactViewState extends State<AddEditContactView> {
               iconColor: AppColors.accent,
               children: [
                 CustomTextField(
-                  label: 'Contact Name *',
+                  label: 'Contact Name',
+                  isRequired: true,
+                  hint: 'e.g. Mom, Towing Service, Insurance Agent',
                   controller: _nameCtrl,
                   validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                 ),
                 const SizedBox(height: 12),
                 CustomDropdown<String>(
-                  label: 'Contact Type *',
+                  label: 'Contact Type',
+                  isRequired: true,
                   value: _contactType,
                   items: AppConstants.emergencyContactTypes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
                   onChanged: (v) {
@@ -140,28 +150,45 @@ class _AddEditContactViewState extends State<AddEditContactView> {
                 ],
                 const SizedBox(height: 12),
                 CustomTextField(
-                  label: 'Phone Number *',
+                  label: 'Phone Number',
+                  isRequired: true,
                   hint: 'e.g. (555) 123-4567',
                   controller: _phoneCtrl,
                   keyboardType: TextInputType.phone,
                   validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 6),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Favorite Contact (Pin at Top)', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  value: _isFavorite,
+                  onChanged: (v) => setState(() => _isFavorite = v),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            OptionalFormSection(
+              title: 'Additional Contact Details (Optional)',
+              subtitle: 'Alt phone, email, address, relationship & vehicle',
+              icon: Icons.tune_rounded,
+              iconColor: AppColors.accent,
+              initiallyExpanded: hasExtras,
+              children: [
                 CustomTextField(
-                  label: 'Alternate Phone (Opt)',
+                  label: 'Alternate Phone',
                   hint: 'e.g. (555) 987-6543',
                   controller: _altPhoneCtrl,
                   keyboardType: TextInputType.phone,
                 ),
                 const SizedBox(height: 12),
-                CustomTextField(label: 'Email (Opt)', controller: _emailCtrl, keyboardType: TextInputType.emailAddress),
+                CustomTextField(label: 'Email', controller: _emailCtrl, keyboardType: TextInputType.emailAddress),
                 const SizedBox(height: 12),
-                CustomTextField(label: 'Address (Opt)', controller: _addressCtrl),
+                CustomTextField(label: 'Address', controller: _addressCtrl),
                 const SizedBox(height: 12),
                 CustomTextField(label: 'Relationship / Description', controller: _relCtrl),
                 const SizedBox(height: 12),
                 CustomDropdown<String?>(
-                  label: 'Vehicle Association (Optional)',
+                  label: 'Vehicle Association',
                   value: (_controller.activeVehicles.any((v) => v.id == _selectedVehicleId) ||
                           _controller.allVehicles.any((v) => v.id == _selectedVehicleId))
                       ? _selectedVehicleId
@@ -175,13 +202,8 @@ class _AddEditContactViewState extends State<AddEditContactView> {
                   ],
                   onChanged: (v) => setState(() => _selectedVehicleId = v),
                 ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Favorite Contact', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                  value: _isFavorite,
-                  onChanged: (v) => setState(() => _isFavorite = v),
-                ),
-                CustomTextField(label: 'Notes (Opt)', controller: _notesCtrl, maxLines: 2),
+                const SizedBox(height: 12),
+                CustomTextField(label: 'Notes', controller: _notesCtrl, maxLines: 2),
               ],
             ),
             const SizedBox(height: 20),

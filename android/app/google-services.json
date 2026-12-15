@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "22815255159",
-    "project_id": "usa-fuel-prices",
-    "storage_bucket": "usa-fuel-prices.firebasestorage.app"
+    "project_number": "372697656350",
+    "project_id": "car-expanse-tracker",
+    "storage_bucket": "car-expanse-tracker.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:22815255159:android:9e6cc153edb0ce5dc67472",
+        "mobilesdk_app_id": "1:372697656350:android:28156926ff7f7cd2c1d20f",
         "android_client_info": {
           "package_name": "com.bhinfotech.usafuelprice"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyA9V80462I7tr-YM6_3WEYRg-M9AflkVF4"
+          "current_key": "AIzaSyCMBCEm1tTR1dblW3FbYvyMQABYETb5Uv0"
         }
       ],
       "services": {

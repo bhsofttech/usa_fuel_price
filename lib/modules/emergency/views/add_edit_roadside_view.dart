@@ -6,13 +6,13 @@ import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../../core/utils/validators.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/attachment_picker_widget.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_dropdown.dart';
 import '../../../core/widgets/custom_text_field.dart';
 import '../../../core/widgets/modern_ui_components.dart';
 import '../../../data/models/emergency_assistance_model.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/emergency_assistance_controller.dart';
 
 class AddEditRoadsideView extends StatefulWidget {
@@ -52,7 +52,7 @@ class _AddEditRoadsideViewState extends State<AddEditRoadsideView> with SingleTi
   String _evType = AppConstants.assistanceTypes.first;
   final _evLocCtrl = TextEditingController();
   final _evDescCtrl = TextEditingController();
-  final _evCostCtrl = TextEditingController(text: '0.00');
+  final _evCostCtrl = TextEditingController();
   String? _evReceiptPath;
   bool _recordEventExpense = true;
   bool _isSavingEvent = false;
@@ -61,9 +61,19 @@ class _AddEditRoadsideViewState extends State<AddEditRoadsideView> with SingleTi
   void initState() {
     super.initState();
     _tabCtrl = TabController(length: 2, vsync: this);
-    _vehicleId = _controller.activeVehicles.isNotEmpty
-        ? (_controller.activeVehicles.firstWhereOrNull((v) => v.isDefault)?.id ?? _controller.activeVehicles.first.id)
-        : '';
+    _vehicleId = resolveDefaultVehicleId(
+          _controller.activeVehicles,
+          controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+        ) ??
+        '';
+    _prefillEventOdo();
+  }
+
+  void _prefillEventOdo() {
+    final v = _controller.activeVehicles.firstWhereOrNull((veh) => veh.id == _vehicleId);
+    if (v != null && v.currentOdometer > 0 && _evOdoCtrl.text.trim().isEmpty) {
+      _evOdoCtrl.text = v.currentOdometer.toStringAsFixed(0);
+    }
   }
 
   @override
@@ -87,20 +97,13 @@ class _AddEditRoadsideViewState extends State<AddEditRoadsideView> with SingleTi
     super.dispose();
   }
 
-  Future<void> _pickDate(TextEditingController ctrl) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.tryParse(ctrl.text) ?? DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2060),
-    );
-    if (picked != null) setState(() => ctrl.text = AppFormatters.dateToIso(picked));
-  }
-
   Future<void> _savePlan() async {
     if (_vehicleId.isEmpty) {
       AppFeedback.showWarning('Please add or select a vehicle first.');
       return;
+    }
+    if (_coverageCtrl.text.trim().isEmpty) {
+      _coverageCtrl.text = 'Towing, jump-start, tire change, lockout & fuel delivery';
     }
     if (!_planFormKey.currentState!.validate()) return;
     setState(() => _isSavingPlan = true);
@@ -160,33 +163,17 @@ class _AddEditRoadsideViewState extends State<AddEditRoadsideView> with SingleTi
 
   Widget _emptyVehicleBanner() {
     if (_controller.activeVehicles.isNotEmpty) return const SizedBox.shrink();
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.adaptiveTintBg(context, AppColors.warningLight, AppColors.warning),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.directions_car_outlined, color: AppColors.warning, size: 20),
-          const SizedBox(width: 10),
-          const Expanded(
-            child: Text('Add an active vehicle first to save roadside records.', style: TextStyle(fontSize: 13)),
-          ),
-          TextButton(
-            onPressed: () async {
-              await Get.toNamed(AppRoutes.addVehicle);
-              await _controller.loadAll();
-              if (mounted && _controller.activeVehicles.isNotEmpty) {
-                setState(() => _vehicleId = _controller.activeVehicles.first.id);
-              }
-            },
-            child: const Text('Add Vehicle'),
-          ),
-        ],
-      ),
+    return EmptyVehicleBanner(
+      message: 'Add an active vehicle first to save roadside records.',
+      onVehicleAdded: () async {
+        await _controller.loadAll();
+        if (mounted && _controller.activeVehicles.isNotEmpty) {
+          setState(() {
+            _vehicleId = _controller.activeVehicles.first.id;
+            _prefillEventOdo();
+          });
+        }
+      },
     );
   }
 
@@ -207,7 +194,7 @@ class _AddEditRoadsideViewState extends State<AddEditRoadsideView> with SingleTi
           Form(
             key: _planFormKey,
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
               children: [
                 _emptyVehicleBanner(),
                 FormSectionCard(
@@ -227,34 +214,50 @@ class _AddEditRoadsideViewState extends State<AddEditRoadsideView> with SingleTi
                       const SizedBox(height: 12),
                     ],
                     CustomTextField(
-                      label: 'Provider Name *',
-                      hint: 'e.g. AAA, Allstate Motor Club, GEICO',
+                      label: 'Provider Name',
+                      isRequired: true,
+                      hint: 'e.g. Auto Club Roadside, Insurance Roadside',
                       controller: _providerCtrl,
+                      onChanged: (_) => setState(() {}),
                       validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                     ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: AppConstants.usRoadsideProviders
+                    QuickSuggestionChips(
+                      options: AppConstants.usRoadsideProviders
                           .map(
-                            (p) => ActionChip(
-                              label: Text(p, style: const TextStyle(fontSize: 11)),
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () => setState(() => _providerCtrl.text = p),
+                            (p) => QuickChipOption(
+                              label: p,
+                              selected:
+                                  _providerCtrl.text.trim().toLowerCase() == p.toLowerCase(),
+                              onTap: () => setState(() => _providerCtrl.text = p),
                             ),
                           )
                           .toList(),
                     ),
                     const SizedBox(height: 12),
                     CustomTextField(
-                      label: 'Provider Phone *',
-                      hint: 'e.g. (800) 222-4357',
+                      label: 'Provider Phone',
+                      isRequired: true,
+                      hint: 'e.g. (800) 555-0199',
                       controller: _phoneCtrl,
                       keyboardType: TextInputType.phone,
                       validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
                     ),
                     const SizedBox(height: 12),
+                    CustomTextField(
+                      label: 'Coverage Details (Optional)',
+                      hint: 'Defaults to towing, jump-start, tire change & lockout',
+                      controller: _coverageCtrl,
+                      maxLines: 2,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                OptionalFormSection(
+                  title: 'Membership, Dates & Cost (Optional)',
+                  subtitle: 'Member #, plan name, expiry, towing limit & cost',
+                  icon: Icons.tune_rounded,
+                  iconColor: AppColors.warning,
+                  children: [
                     Row(
                       children: [
                         Expanded(child: CustomTextField(label: 'Membership #', controller: _memberCtrl)),
@@ -266,41 +269,29 @@ class _AddEditRoadsideViewState extends State<AddEditRoadsideView> with SingleTi
                     Row(
                       children: [
                         Expanded(
-                          child: CustomTextField(
+                          child: SmartDateField(
                             label: 'Start Date',
-                            controller: _startCtrl,
-                            readOnly: true,
-                            suffixIcon: _startCtrl.text.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(Icons.clear_rounded, size: 18),
-                                    onPressed: () => setState(() => _startCtrl.clear()),
-                                  )
-                                : null,
-                            onTap: () => _pickDate(_startCtrl),
+                            isoController: _startCtrl,
+                            firstDate: DateTime(2000),
+                            lastDate: DateTime(2060),
+                            allowClear: true,
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: CustomTextField(
+                          child: SmartDateField(
                             label: 'Expiry Date',
-                            controller: _expCtrl,
-                            readOnly: true,
-                            suffixIcon: _expCtrl.text.isNotEmpty
-                                ? IconButton(
-                                    icon: const Icon(Icons.clear_rounded, size: 18),
-                                    onPressed: () => setState(() {
-                                      _expCtrl.clear();
-                                      _planReminder = false;
-                                    }),
-                                  )
-                                : null,
-                            onTap: () => _pickDate(_expCtrl),
+                            isoController: _expCtrl,
+                            firstDate: DateTime(2000),
+                            lastDate: DateTime(2060),
+                            allowClear: true,
+                            onChanged: (dt) {
+                              if (dt == null) setState(() => _planReminder = false);
+                            },
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    CustomTextField(label: 'Coverage Details *', controller: _coverageCtrl, maxLines: 2, validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
                     const SizedBox(height: 12),
                     Row(
                       children: [
@@ -316,6 +307,7 @@ class _AddEditRoadsideViewState extends State<AddEditRoadsideView> with SingleTi
                         Expanded(
                           child: CustomTextField(
                             label: 'Plan Cost (${AppFormatters.currencySymbol})',
+                            hint: '0.00',
                             controller: _planCostCtrl,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             validator: (v) => AppValidators.optionalPositiveNumber(v, 'Plan cost'),
@@ -358,7 +350,7 @@ class _AddEditRoadsideViewState extends State<AddEditRoadsideView> with SingleTi
           Form(
             key: _eventFormKey,
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
               children: [
                 _emptyVehicleBanner(),
                 FormSectionCard(
@@ -372,7 +364,12 @@ class _AddEditRoadsideViewState extends State<AddEditRoadsideView> with SingleTi
                         value: vehicles.any((v) => v.id == _vehicleId) ? _vehicleId : vehicles.first.id,
                         items: vehicles.map((v) => DropdownMenuItem(value: v.id, child: Text(v.name))).toList(),
                         onChanged: (v) {
-                          if (v != null) setState(() => _vehicleId = v);
+                          if (v != null) {
+                            setState(() {
+                              _vehicleId = v;
+                              _prefillEventOdo();
+                            });
+                          }
                         },
                       ),
                       const SizedBox(height: 12),
@@ -386,16 +383,36 @@ class _AddEditRoadsideViewState extends State<AddEditRoadsideView> with SingleTi
                       },
                     ),
                     const SizedBox(height: 12),
-                    CustomTextField(label: 'Provider Name *', controller: _evProvCtrl, validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null),
+                    CustomTextField(
+                      label: 'Provider Name',
+                      isRequired: true,
+                      hint: 'e.g. Auto Club, Local Towing',
+                      controller: _evProvCtrl,
+                      onChanged: (_) => setState(() {}),
+                      validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
+                    ),
+                    QuickSuggestionChips(
+                      options: AppConstants.usRoadsideProviders
+                          .take(4)
+                          .map(
+                            (p) => QuickChipOption(
+                              label: p,
+                              selected: _evProvCtrl.text.trim().toLowerCase() == p.toLowerCase(),
+                              onTap: () => setState(() => _evProvCtrl.text = p),
+                            ),
+                          )
+                          .toList(),
+                    ),
                     const SizedBox(height: 12),
                     Row(
                       children: [
                         Expanded(
-                          child: CustomTextField(
-                            label: 'Date *',
-                            controller: _evDateCtrl,
-                            readOnly: true,
-                            onTap: () => _pickDate(_evDateCtrl),
+                          child: SmartDateField(
+                            label: 'Date',
+                            isoController: _evDateCtrl,
+                            firstDate: DateTime(2000),
+                            lastDate: DateTime(2060),
+                            isRequired: true,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -416,6 +433,7 @@ class _AddEditRoadsideViewState extends State<AddEditRoadsideView> with SingleTi
                     const SizedBox(height: 12),
                     CustomTextField(
                       label: 'Service Cost (${AppFormatters.currencySymbol})',
+                      hint: '0.00',
                       controller: _evCostCtrl,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       validator: (v) => AppValidators.optionalPositiveNumber(v, 'Service cost'),

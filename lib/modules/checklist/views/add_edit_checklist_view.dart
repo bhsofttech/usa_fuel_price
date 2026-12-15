@@ -5,6 +5,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/app_feedback.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/id_generator.dart';
+import '../../../core/utils/vehicle_context_helper.dart';
 import '../../../core/widgets/custom_button.dart';
 import '../../../core/widgets/custom_card.dart';
 import '../../../core/widgets/custom_dropdown.dart';
@@ -13,7 +14,6 @@ import '../../../core/widgets/modern_ui_components.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../../data/models/checklist_item_model.dart';
 import '../../../data/models/vehicle_checklist_model.dart';
-import '../../../routes/app_routes.dart';
 import '../controllers/checklist_controller.dart';
 
 class AddEditChecklistView extends StatefulWidget {
@@ -36,31 +36,34 @@ class _AddEditChecklistViewState extends State<AddEditChecklistView> {
   late TextEditingController _odoController;
   late String _overallCondition;
   late TextEditingController _overallNotesController;
-  DateTime _inspectionDate = DateTime.now();
 
   List<ChecklistItemModel> _items = [];
   final Map<String, TextEditingController> _itemNoteControllers = {};
   bool _isSaving = false;
+  bool _titleManuallyEdited = false;
 
   @override
   void initState() {
     super.initState();
     final chk = widget.checklist ??
         (Get.arguments is VehicleChecklistModel ? Get.arguments as VehicleChecklistModel : null);
+    _titleManuallyEdited = chk != null;
 
     if (chk != null) {
       _selectedVehicleId = chk.vehicleId;
       _titleController = TextEditingController(text: chk.title);
       _selectedType = chk.inspectionType;
-      _inspectionDate = DateTime.tryParse(chk.inspectionDate) ?? DateTime.now();
       _dateController = TextEditingController(text: chk.inspectionDate);
       _odoController = TextEditingController(text: chk.odometer.toStringAsFixed(0));
       _overallCondition = chk.overallCondition;
       _overallNotesController = TextEditingController(text: chk.overallNotes ?? '');
       _items = List.from(chk.items);
     } else {
-      _selectedVehicleId =
-          _controller.activeVehicles.isNotEmpty ? _controller.activeVehicles.first.id : '';
+      _selectedVehicleId = resolveDefaultVehicleId(
+            _controller.activeVehicles,
+            controllerFilterVehicleId: _controller.selectedVehicleFilter.value,
+          ) ??
+          '';
       _selectedType = 'Pre-Trip Inspection';
       _titleController = TextEditingController(text: 'Routine Pre-Trip Inspection');
       _dateController = TextEditingController(text: DateTime.now().toIso8601String().split('T').first);
@@ -102,6 +105,17 @@ class _AddEditChecklistViewState extends State<AddEditChecklistView> {
   void _updateItemStatus(int index, String newStatus) {
     setState(() {
       _items[index] = _items[index].copyWith(status: newStatus);
+      _overallCondition = _controller.computeOverallCondition(_items);
+    });
+  }
+
+  void _markAllGood({String? sectionName}) {
+    setState(() {
+      for (int i = 0; i < _items.length; i++) {
+        if (sectionName == null || _items[i].sectionName == sectionName) {
+          _items[i] = _items[i].copyWith(status: 'Good');
+        }
+      }
       _overallCondition = _controller.computeOverallCondition(_items);
     });
   }
@@ -154,48 +168,21 @@ class _AddEditChecklistViewState extends State<AddEditChecklistView> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+          padding: const EdgeInsets.fromLTRB(6, 12, 6, 36),
           children: [
-            if (dropdownVehicles.isEmpty) ...[
-              Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.adaptiveTintBg(
-                    context,
-                    AppColors.warningLight,
-                    AppColors.warning,
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.directions_car_outlined, color: AppColors.warning, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        'Add an active vehicle first to save this inspection.',
-                        style: TextStyle(fontSize: 13),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        await Get.toNamed(AppRoutes.addVehicle);
-                        await _controller.loadVehicles();
-                        if (mounted && _controller.activeVehicles.isNotEmpty) {
-                          setState(() {
-                            _selectedVehicleId = _controller.activeVehicles.first.id;
-                            _prefillOdometer();
-                          });
-                        }
-                      },
-                      child: const Text('Add Vehicle'),
-                    ),
-                  ],
-                ),
+            if (dropdownVehicles.isEmpty)
+              EmptyVehicleBanner(
+                message: 'Add an active vehicle first to save this inspection.',
+                onVehicleAdded: () async {
+                  await _controller.loadVehicles();
+                  if (mounted && _controller.activeVehicles.isNotEmpty) {
+                    setState(() {
+                      _selectedVehicleId = _controller.activeVehicles.first.id;
+                      _prefillOdometer();
+                    });
+                  }
+                },
               ),
-            ],
             FormSectionCard(
               title: 'Inspection Details',
               icon: Icons.fact_check_rounded,
@@ -221,69 +208,73 @@ class _AddEditChecklistViewState extends State<AddEditChecklistView> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                CustomTextField(
-                  label: 'Checklist Title *',
-                  hint: 'e.g. 50-Point Roadtrip Inspection',
-                  controller: _titleController,
-                  validator: (val) => val == null || val.trim().isEmpty ? 'Required' : null,
-                ),
-                const SizedBox(height: 12),
                 CustomDropdown<String>(
-                  label: 'Inspection Type *',
+                  label: 'Inspection Type',
+                  isRequired: true,
                   value: _selectedType,
                   items: AppConstants.inspectionTypes
                       .map((t) => DropdownMenuItem(value: t, child: Text(t)))
                       .toList(),
                   onChanged: (val) {
-                    if (val != null) setState(() => _selectedType = val);
+                    if (val != null) {
+                      setState(() {
+                        _selectedType = val;
+                        if (!_titleManuallyEdited || _titleController.text.trim().isEmpty) {
+                          _titleController.text = val;
+                        }
+                      });
+                    }
                   },
                 ),
                 const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'Inspection Date *',
-                        controller: _dateController,
-                        readOnly: true,
-                        suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
-                        onTap: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: _inspectionDate,
-                            firstDate: DateTime(2000),
-                            lastDate: DateTime.now().add(const Duration(days: 30)),
-                          );
-                          if (picked != null) {
-                            setState(() {
-                              _inspectionDate = picked;
-                              _dateController.text = picked.toIso8601String().split('T').first;
-                            });
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: CustomTextField(
-                        label: 'Odometer (${AppFormatters.distanceUnit}) *',
-                        hint: 'e.g. 48000',
-                        controller: _odoController,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        validator: (val) {
-                          if (val == null || val.trim().isEmpty) return 'Required';
-                          if (double.tryParse(val.trim()) == null) return 'Invalid';
-                          return null;
-                        },
-                      ),
-                    ),
+                CustomTextField(
+                  label: 'Checklist Title',
+                  isRequired: true,
+                  hint: 'Auto-fills from type or enter custom title',
+                  controller: _titleController,
+                  onChanged: (val) => _titleManuallyEdited = val.trim().isNotEmpty,
+                  validator: (val) => val == null || val.trim().isEmpty ? 'Required' : null,
+                ),
+                const SizedBox(height: 12),
+                SmartDateField(
+                  label: 'Inspection Date',
+                  isoController: _dateController,
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime.now().add(const Duration(days: 30)),
+                  isRequired: true,
+                  quickDates: [
+                    (label: 'Today', date: DateTime.now()),
+                    (label: 'Yesterday', date: DateTime.now().subtract(const Duration(days: 1))),
                   ],
+                ),
+                const SizedBox(height: 12),
+                CustomTextField(
+                  label: 'Odometer (${AppFormatters.distanceUnit})',
+                  isRequired: true,
+                  hint: 'e.g. 48000',
+                  controller: _odoController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) return 'Required';
+                    if (double.tryParse(val.trim()) == null) return 'Invalid';
+                    return null;
+                  },
                 ),
               ],
             ),
             const SizedBox(height: 18),
 
-            const SectionHeader(title: 'Inspection Sections & Items'),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Expanded(child: SectionHeader(title: 'Inspection Sections & Items')),
+                TextButton.icon(
+                  onPressed: () => _markAllGood(),
+                  icon: const Icon(Icons.done_all_rounded, size: 17),
+                  label: const Text('Mark All Good', style: TextStyle(fontSize: 12)),
+                ),
+              ],
+            ),
             const SizedBox(height: 8),
 
             ...sections.entries.toList().asMap().entries.map((mapEntry) {
@@ -381,16 +372,24 @@ class _AddEditChecklistViewState extends State<AddEditChecklistView> {
                             ),
                           );
                         }),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            onPressed: () => _addItemToSection(sectionName),
-                            icon: const Icon(Icons.add_rounded, size: 17),
-                            label: Text(
-                              'Add Item to $sectionName',
-                              style: const TextStyle(fontSize: 12.5),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            TextButton.icon(
+                              onPressed: () => _addItemToSection(sectionName),
+                              icon: const Icon(Icons.add_rounded, size: 17),
+                              label: Text(
+                                'Add Item',
+                                style: const TextStyle(fontSize: 12.5),
+                              ),
                             ),
-                          ),
+                            if (failCount > 0)
+                              TextButton.icon(
+                                onPressed: () => _markAllGood(sectionName: sectionName),
+                                icon: const Icon(Icons.check_circle_outline_rounded, size: 16),
+                                label: const Text('All Good', style: TextStyle(fontSize: 12)),
+                              ),
+                          ],
                         ),
                       ],
                     ),

@@ -68,7 +68,7 @@ class _ChecklistListViewState extends State<ChecklistListView> {
               final selectedType = controller.selectedTypeFilter.value;
               return ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 itemCount: types.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (_, idx) {
@@ -87,7 +87,7 @@ class _ChecklistListViewState extends State<ChecklistListView> {
           Obx(() {
             if (controller.persistentIssues.isEmpty) return const SizedBox.shrink();
             return Container(
-              margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+              margin: const EdgeInsets.fromLTRB(6, 6, 6, 6),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppColors.danger.withValues(alpha: 0.1),
@@ -142,7 +142,7 @@ class _ChecklistListViewState extends State<ChecklistListView> {
               }
 
               return ListView.separated(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                 itemCount: controller.checklists.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (ctx, index) {

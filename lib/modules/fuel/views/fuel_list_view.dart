@@ -49,7 +49,7 @@ class _FuelListViewState extends State<FuelListView> {
             ),
           ),
           Container(
-            margin: const EdgeInsets.only(right: 12),
+            margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
               color: AppColors.adaptiveSurface(context),
               borderRadius: BorderRadius.circular(12),
@@ -95,7 +95,7 @@ class _FuelListViewState extends State<FuelListView> {
             child: Obx(() {
               return ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                 children: [
                   if (controller.selectedDateRange.value != null) ...[
                     InputChip(
@@ -188,7 +188,7 @@ class _FuelListViewState extends State<FuelListView> {
                   await controller.loadStatistics();
                 },
                 child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 92),
+                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 92),
                   itemCount: controller.fuelRecords.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (ctx, index) {
@@ -248,7 +248,7 @@ class _FuelListViewState extends State<FuelListView> {
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+          padding: const EdgeInsets.fromLTRB(6, 0, 6, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

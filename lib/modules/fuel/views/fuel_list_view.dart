@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:usa_gas_price/google_ads_controller.dart';
+import 'package:usa_gas_price/modules/fuel/views/add_edit_fuel_view.dart';
 import 'package:usa_gas_price/routes/app_routes.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
@@ -76,7 +79,10 @@ class _FuelListViewState extends State<FuelListView> {
               trailingFilter: CompactDropdownPill<String>(
                 value: controller.selectedVehicleFilter.value,
                 items: [
-                  const DropdownMenuItem(value: 'all', child: Text('All Vehicles')),
+                  const DropdownMenuItem(
+                    value: 'all',
+                    child: Text('All Vehicles'),
+                  ),
                   ...controller.activeVehicles.map(
                     (v) => DropdownMenuItem(
                       value: v.id,
@@ -101,7 +107,10 @@ class _FuelListViewState extends State<FuelListView> {
                     InputChip(
                       label: Text(
                         '${AppFormatters.date(controller.selectedDateRange.value!.start)} - ${AppFormatters.date(controller.selectedDateRange.value!.end)}',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       onDeleted: () => controller.onDateRangeChanged(null),
                       deleteIconColor: AppColors.adaptiveTextSecondary(context),
@@ -135,8 +144,10 @@ class _FuelListViewState extends State<FuelListView> {
           Obx(() {
             final stats = controller.fuelStatistics;
             final totalCost = (stats['totalCost'] as num?)?.toDouble() ?? 0.0;
-            final totalQty = (stats['totalQuantity'] as num?)?.toDouble() ?? 0.0;
-            final avgPrice = (stats['avgPricePerUnit'] as num?)?.toDouble() ?? 0.0;
+            final totalQty =
+                (stats['totalQuantity'] as num?)?.toDouble() ?? 0.0;
+            final avgPrice =
+                (stats['avgPricePerUnit'] as num?)?.toDouble() ?? 0.0;
 
             return SummaryStatStrip(
               items: [
@@ -147,7 +158,8 @@ class _FuelListViewState extends State<FuelListView> {
                 ),
                 SummaryStatItem(
                   label: 'Volume',
-                  value: '${totalQty.toStringAsFixed(1)} ${AppFormatters.shortFuelUnit()}',
+                  value:
+                      '${totalQty.toStringAsFixed(1)} ${AppFormatters.shortFuelUnit()}',
                 ),
                 SummaryStatItem(
                   label: 'Avg Price',
@@ -166,7 +178,9 @@ class _FuelListViewState extends State<FuelListView> {
                 final hasFilter = controller.hasActiveFilters;
                 return EmptyStateWidget(
                   icon: Icons.local_gas_station_outlined,
-                  title: hasFilter ? 'No Matching Fuel Logs' : 'No Fuel Records',
+                  title: hasFilter
+                      ? 'No Matching Fuel Logs'
+                      : 'No Fuel Records',
                   message: hasFilter
                       ? 'No fuel records match your active search or filters.'
                       : 'Record your fill-ups to track gas prices, spending, and fuel economy.',
@@ -198,8 +212,12 @@ class _FuelListViewState extends State<FuelListView> {
                     return FuelCard(
                       record: record,
                       vehicleName: vName,
-                      onTap: () => Get.toNamed(AppRoutes.fuelDetail, arguments: record.id),
-                      onEdit: () => Get.toNamed(AppRoutes.editFuel, arguments: record),
+                      onTap: () => Get.toNamed(
+                        AppRoutes.fuelDetail,
+                        arguments: record.id,
+                      ),
+                      onEdit: () =>
+                          Get.toNamed(AppRoutes.editFuel, arguments: record),
                       onDelete: () => ConfirmationDialog.show(
                         title: 'Delete Fuel Record',
                         message:
@@ -217,7 +235,15 @@ class _FuelListViewState extends State<FuelListView> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'fab_fuel',
-        onPressed: () => Get.toNamed(AppRoutes.addFuel),
+        onPressed: () => Get.find<GoogleAdsController>().navigateWithAd(
+          nextPage: AddEditFuelView(
+            initialVehicleId: Get.arguments is Map
+                ? (Get.arguments as Map)['vehicleId'] as String?
+                : null,
+          ),
+        ),
+
+        // Get.toNamed(AppRoutes.addFuel),
         backgroundColor: AppColors.fuel,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
@@ -226,7 +252,10 @@ class _FuelListViewState extends State<FuelListView> {
     );
   }
 
-  Future<void> _pickDateRange(BuildContext context, FuelController controller) async {
+  Future<void> _pickDateRange(
+    BuildContext context,
+    FuelController controller,
+  ) async {
     final range = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2000),
@@ -254,7 +283,10 @@ class _FuelListViewState extends State<FuelListView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
                 child: Text(
                   'Sort Fuel Records',
                   style: TextStyle(
@@ -265,12 +297,42 @@ class _FuelListViewState extends State<FuelListView> {
                 ),
               ),
               const Divider(),
-              _buildSortOption(ctx, controller, 'date_desc', 'Date (Newest first)'),
-              _buildSortOption(ctx, controller, 'date_asc', 'Date (Oldest first)'),
-              _buildSortOption(ctx, controller, 'cost_desc', 'Cost (Highest first)'),
-              _buildSortOption(ctx, controller, 'cost_asc', 'Cost (Lowest first)'),
-              _buildSortOption(ctx, controller, 'odometer_desc', 'Odometer (Highest first)'),
-              _buildSortOption(ctx, controller, 'odometer_asc', 'Odometer (Lowest first)'),
+              _buildSortOption(
+                ctx,
+                controller,
+                'date_desc',
+                'Date (Newest first)',
+              ),
+              _buildSortOption(
+                ctx,
+                controller,
+                'date_asc',
+                'Date (Oldest first)',
+              ),
+              _buildSortOption(
+                ctx,
+                controller,
+                'cost_desc',
+                'Cost (Highest first)',
+              ),
+              _buildSortOption(
+                ctx,
+                controller,
+                'cost_asc',
+                'Cost (Lowest first)',
+              ),
+              _buildSortOption(
+                ctx,
+                controller,
+                'odometer_desc',
+                'Odometer (Highest first)',
+              ),
+              _buildSortOption(
+                ctx,
+                controller,
+                'odometer_asc',
+                'Odometer (Lowest first)',
+              ),
             ],
           ),
         ),
@@ -278,7 +340,12 @@ class _FuelListViewState extends State<FuelListView> {
     );
   }
 
-  Widget _buildSortOption(BuildContext ctx, FuelController controller, String key, String label) {
+  Widget _buildSortOption(
+    BuildContext ctx,
+    FuelController controller,
+    String key,
+    String label,
+  ) {
     return Obx(() {
       final isSel = controller.sortBy.value == key;
       final accentColor = AppColors.adaptiveAccent(ctx);
@@ -291,7 +358,9 @@ class _FuelListViewState extends State<FuelListView> {
             color: isSel ? accentColor : AppColors.adaptiveTextPrimary(ctx),
           ),
         ),
-        trailing: isSel ? Icon(Icons.check_circle_rounded, color: accentColor, size: 20) : null,
+        trailing: isSel
+            ? Icon(Icons.check_circle_rounded, color: accentColor, size: 20)
+            : null,
         onTap: () {
           controller.onSortChanged(key);
           Navigator.pop(ctx);

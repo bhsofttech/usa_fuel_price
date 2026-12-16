@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:usa_gas_price/google_ads_controller.dart';
+import 'package:usa_gas_price/modules/vehicles/views/add_edit_vehicle_view.dart';
 import 'package:usa_gas_price/routes/app_routes.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
 import '../../../core/widgets/empty_state_widget.dart';
@@ -102,11 +105,14 @@ class _VehicleListViewState extends State<VehicleListView> {
               }
 
               if (controller.vehicles.isEmpty) {
-                final hasFilter = controller.searchQuery.value.isNotEmpty ||
+                final hasFilter =
+                    controller.searchQuery.value.isNotEmpty ||
                     controller.selectedStatusFilter.value != 'Active';
                 return EmptyStateWidget(
                   icon: Icons.directions_car_outlined,
-                  title: hasFilter ? 'No Matching Vehicles' : 'No Vehicles Found',
+                  title: hasFilter
+                      ? 'No Matching Vehicles'
+                      : 'No Vehicles Found',
                   message: hasFilter
                       ? 'No vehicles match your current search or filter.'
                       : 'Add your first vehicle to start tracking fuel, maintenance, and expenses.',
@@ -133,9 +139,16 @@ class _VehicleListViewState extends State<VehicleListView> {
                     final vehicle = controller.vehicles[index];
                     return VehicleCard(
                       vehicle: vehicle,
-                      onTap: () => Get.toNamed(AppRoutes.vehicleDetail, arguments: vehicle.id),
-                      onSetDefault: () => controller.setDefaultVehicle(vehicle.id),
-                      onEdit: () => Get.toNamed(AppRoutes.editVehicle, arguments: vehicle),
+                      onTap: () => Get.toNamed(
+                        AppRoutes.vehicleDetail,
+                        arguments: vehicle.id,
+                      ),
+                      onSetDefault: () =>
+                          controller.setDefaultVehicle(vehicle.id),
+                      onEdit: () => Get.toNamed(
+                        AppRoutes.editVehicle,
+                        arguments: vehicle,
+                      ),
                       onArchive: () => ConfirmationDialog.show(
                         title: 'Archive Vehicle',
                         message:
@@ -160,14 +173,20 @@ class _VehicleListViewState extends State<VehicleListView> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'fab_vehicles',
-        onPressed: () => Get.toNamed(AppRoutes.addVehicle),
+        onPressed: () => Get.find<GoogleAdsController>().navigateWithAd(
+          nextPage: AddEditVehicleView(),
+        ),
+        //  Get.toNamed(AppRoutes.addVehicle),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add Vehicle'),
       ),
     );
   }
 
-  void _showSortBottomSheet(BuildContext context, VehicleController controller) {
+  void _showSortBottomSheet(
+    BuildContext context,
+    VehicleController controller,
+  ) {
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.adaptiveSurface(context),
@@ -183,7 +202,10 @@ class _VehicleListViewState extends State<VehicleListView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
                 child: Text(
                   'Sort Vehicles',
                   style: TextStyle(
@@ -195,12 +217,48 @@ class _VehicleListViewState extends State<VehicleListView> {
                 ),
               ),
               const Divider(),
-              _buildSortTile(ctx, controller, 'name_asc', 'Name (A to Z)', Icons.sort_by_alpha_rounded),
-              _buildSortTile(ctx, controller, 'name_desc', 'Name (Z to A)', Icons.sort_by_alpha_rounded),
-              _buildSortTile(ctx, controller, 'year_desc', 'Year (Newest first)', Icons.calendar_today_rounded),
-              _buildSortTile(ctx, controller, 'year_asc', 'Year (Oldest first)', Icons.calendar_today_outlined),
-              _buildSortTile(ctx, controller, 'odometer_desc', 'Odometer (Highest first)', Icons.speed_rounded),
-              _buildSortTile(ctx, controller, 'odometer_asc', 'Odometer (Lowest first)', Icons.speed_outlined),
+              _buildSortTile(
+                ctx,
+                controller,
+                'name_asc',
+                'Name (A to Z)',
+                Icons.sort_by_alpha_rounded,
+              ),
+              _buildSortTile(
+                ctx,
+                controller,
+                'name_desc',
+                'Name (Z to A)',
+                Icons.sort_by_alpha_rounded,
+              ),
+              _buildSortTile(
+                ctx,
+                controller,
+                'year_desc',
+                'Year (Newest first)',
+                Icons.calendar_today_rounded,
+              ),
+              _buildSortTile(
+                ctx,
+                controller,
+                'year_asc',
+                'Year (Oldest first)',
+                Icons.calendar_today_outlined,
+              ),
+              _buildSortTile(
+                ctx,
+                controller,
+                'odometer_desc',
+                'Odometer (Highest first)',
+                Icons.speed_rounded,
+              ),
+              _buildSortTile(
+                ctx,
+                controller,
+                'odometer_asc',
+                'Odometer (Lowest first)',
+                Icons.speed_outlined,
+              ),
             ],
           ),
         ),
@@ -219,16 +277,24 @@ class _VehicleListViewState extends State<VehicleListView> {
       final isSelected = controller.sortBy.value == sortKey;
       final accentColor = AppColors.adaptiveAccent(ctx);
       return ListTile(
-        leading: Icon(icon, size: 20, color: isSelected ? accentColor : AppColors.adaptiveTextMuted(ctx)),
+        leading: Icon(
+          icon,
+          size: 20,
+          color: isSelected ? accentColor : AppColors.adaptiveTextMuted(ctx),
+        ),
         title: Text(
           label,
           style: TextStyle(
             fontSize: 14,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? accentColor : AppColors.adaptiveTextPrimary(ctx),
+            color: isSelected
+                ? accentColor
+                : AppColors.adaptiveTextPrimary(ctx),
           ),
         ),
-        trailing: isSelected ? Icon(Icons.check_circle_rounded, color: accentColor, size: 20) : null,
+        trailing: isSelected
+            ? Icon(Icons.check_circle_rounded, color: accentColor, size: 20)
+            : null,
         onTap: () {
           controller.onSortChanged(sortKey);
           Navigator.pop(ctx);

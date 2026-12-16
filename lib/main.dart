@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:usa_gas_price/google_ads_controller.dart';
 
 import 'core/constants/app_constants.dart';
 import 'core/database/database_helper.dart';
@@ -11,15 +12,26 @@ import 'core/utils/app_feedback.dart';
 import 'core/utils/formatters.dart';
 import 'data/repositories/app_settings_repository.dart';
 import 'data/services/notification_service.dart';
+import 'modules/main_nav/controllers/main_nav_controller.dart';
 import 'routes/app_pages.dart';
+import 'routes/app_routes.dart';
+
+const bool isTestMode = false;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // Initialize Firebase before database/settings setup so startup issues elsewhere cannot block analytics
+  await Firebase.initializeApp();
+  try {
+    await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(true);
+    await FirebaseAnalytics.instance.logAppOpen();
+  } catch (e) {
+    debugPrint('Firebase Analytics init warning: $e');
+  }
+
   // Initialize SQLite database
   await DatabaseHelper.instance.database;
-
-  await Firebase.initializeApp();
 
   // Initialize local notifications & load persisted user preferences
   await NotificationService.instance.init();
@@ -56,13 +68,31 @@ class CarExpenseTrackerApp extends StatefulWidget {
 }
 
 class _CarExpenseTrackerAppState extends State<CarExpenseTrackerApp> {
-  final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
+  late final List<NavigatorObserver> _navigatorObservers;
 
+  final GoogleAdsController googleAdsController = Get.put(
+    GoogleAdsController(),
+  );
   @override
   void initState() {
     super.initState();
-    // Enable Firebase Analytics auto-tracking (works immediately)
-    FirebaseAnalyticsObserver(analytics: analytics);
+    _navigatorObservers = Firebase.apps.isNotEmpty
+        ? <NavigatorObserver>[
+            FirebaseAnalyticsObserver(
+              analytics: FirebaseAnalytics.instance,
+              nameExtractor: _extractScreenName,
+            ),
+          ]
+        : const <NavigatorObserver>[];
+  }
+
+  String? _extractScreenName(RouteSettings settings) {
+    if (settings.name == AppRoutes.main) {
+      return Get.isRegistered<MainNavController>()
+          ? Get.find<MainNavController>().currentScreenName
+          : AppRoutes.dashboard;
+    }
+    return settings.name;
   }
 
   @override
@@ -77,6 +107,7 @@ class _CarExpenseTrackerAppState extends State<CarExpenseTrackerApp> {
       initialBinding: InitialBinding(),
       initialRoute: AppPages.initial,
       getPages: AppPages.routes,
+      navigatorObservers: _navigatorObservers,
       defaultTransition: Transition.cupertino,
     );
   }

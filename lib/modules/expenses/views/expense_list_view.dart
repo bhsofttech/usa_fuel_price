@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:usa_gas_price/google_ads_controller.dart';
+import 'package:usa_gas_price/modules/expenses/views/add_edit_expense_view.dart';
 import 'package:usa_gas_price/routes/app_routes.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
@@ -91,7 +94,10 @@ class _ExpenseListViewState extends State<ExpenseListView> {
               trailingFilter: CompactDropdownPill<String>(
                 value: controller.selectedVehicleFilter.value,
                 items: [
-                  const DropdownMenuItem(value: 'all', child: Text('All Vehicles')),
+                  const DropdownMenuItem(
+                    value: 'all',
+                    child: Text('All Vehicles'),
+                  ),
                   ...controller.activeVehicles.map(
                     (v) => DropdownMenuItem(
                       value: v.id,
@@ -133,7 +139,8 @@ class _ExpenseListViewState extends State<ExpenseListView> {
             }),
           ),
           Obx(() {
-            if (controller.selectedDateRange.value == null) return const SizedBox.shrink();
+            if (controller.selectedDateRange.value == null)
+              return const SizedBox.shrink();
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               child: Row(
@@ -141,7 +148,10 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                   InputChip(
                     label: Text(
                       '${AppFormatters.date(controller.selectedDateRange.value!.start)} - ${AppFormatters.date(controller.selectedDateRange.value!.end)}',
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     onDeleted: () => controller.onDateRangeChanged(null),
                     deleteIconColor: AppColors.adaptiveTextSecondary(context),
@@ -163,10 +173,7 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                   value: AppFormatters.currency(total),
                   valueColor: AppColors.adaptiveAccent(context),
                 ),
-                SummaryStatItem(
-                  label: 'Records',
-                  value: '$count items',
-                ),
+                SummaryStatItem(label: 'Records', value: '$count items'),
                 SummaryStatItem(
                   label: 'Average Cost',
                   value: AppFormatters.currency(avg),
@@ -184,7 +191,9 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                 final hasFilter = controller.hasActiveFilters;
                 return EmptyStateWidget(
                   icon: Icons.receipt_long_outlined,
-                  title: hasFilter ? 'No Matching Expenses' : 'No Expenses Recorded',
+                  title: hasFilter
+                      ? 'No Matching Expenses'
+                      : 'No Expenses Recorded',
                   message: hasFilter
                       ? 'No expenses match your active search or filters.'
                       : 'Record repairs, maintenance, insurance, detailing and other vehicle costs.',
@@ -216,11 +225,16 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                     return ExpenseCard(
                       expense: exp,
                       vehicleName: vName,
-                      onTap: () => Get.toNamed(AppRoutes.expenseDetail, arguments: exp.id),
-                      onEdit: () => Get.toNamed(AppRoutes.editExpense, arguments: exp),
+                      onTap: () => Get.toNamed(
+                        AppRoutes.expenseDetail,
+                        arguments: exp.id,
+                      ),
+                      onEdit: () =>
+                          Get.toNamed(AppRoutes.editExpense, arguments: exp),
                       onDelete: () => ConfirmationDialog.show(
                         title: 'Delete Expense',
-                        message: 'Delete "${exp.title}" (${AppFormatters.currency(exp.amount)})?',
+                        message:
+                            'Delete "${exp.title}" (${AppFormatters.currency(exp.amount)})?',
                         isDestructive: true,
                         onConfirm: () => controller.deleteExpense(exp.id),
                       ),
@@ -234,14 +248,25 @@ class _ExpenseListViewState extends State<ExpenseListView> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'fab_expenses',
-        onPressed: () => Get.toNamed(AppRoutes.addExpense),
+        onPressed: () => Get.find<GoogleAdsController>().navigateWithAd(
+          nextPage: AddEditExpenseView(
+            initialVehicleId: Get.arguments is Map
+                ? (Get.arguments as Map)['vehicleId'] as String?
+                : null,
+          ),
+        ),
+
+        //  Get.toNamed(AppRoutes.addExpense),
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add Expense'),
       ),
     );
   }
 
-  Future<void> _pickDateRange(BuildContext context, ExpenseController controller) async {
+  Future<void> _pickDateRange(
+    BuildContext context,
+    ExpenseController controller,
+  ) async {
     final now = DateTime.now();
     await showModalBottomSheet<void>(
       context: context,
@@ -258,7 +283,10 @@ class _ExpenseListViewState extends State<ExpenseListView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
                 child: Text(
                   'Filter by US Tax Year or Range',
                   style: TextStyle(
@@ -310,8 +338,15 @@ class _ExpenseListViewState extends State<ExpenseListView> {
               ),
               if (controller.selectedDateRange.value != null)
                 ListTile(
-                  leading: const Icon(Icons.clear_rounded, size: 20, color: AppColors.error),
-                  title: const Text('Clear Date Filter', style: TextStyle(color: AppColors.error)),
+                  leading: const Icon(
+                    Icons.clear_rounded,
+                    size: 20,
+                    color: AppColors.error,
+                  ),
+                  title: const Text(
+                    'Clear Date Filter',
+                    style: TextStyle(color: AppColors.error),
+                  ),
                   onTap: () {
                     Navigator.pop(ctx);
                     controller.onDateRangeChanged(null);
@@ -324,7 +359,10 @@ class _ExpenseListViewState extends State<ExpenseListView> {
     );
   }
 
-  void _showSortBottomSheet(BuildContext context, ExpenseController controller) {
+  void _showSortBottomSheet(
+    BuildContext context,
+    ExpenseController controller,
+  ) {
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.adaptiveSurface(context),
@@ -340,7 +378,10 @@ class _ExpenseListViewState extends State<ExpenseListView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 6,
+                ),
                 child: Text(
                   'Sort Expenses',
                   style: TextStyle(
@@ -351,10 +392,30 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                 ),
               ),
               const Divider(),
-              _buildSortOption(ctx, controller, 'date_desc', 'Date (Newest first)'),
-              _buildSortOption(ctx, controller, 'date_asc', 'Date (Oldest first)'),
-              _buildSortOption(ctx, controller, 'amount_desc', 'Amount (Highest first)'),
-              _buildSortOption(ctx, controller, 'amount_asc', 'Amount (Lowest first)'),
+              _buildSortOption(
+                ctx,
+                controller,
+                'date_desc',
+                'Date (Newest first)',
+              ),
+              _buildSortOption(
+                ctx,
+                controller,
+                'date_asc',
+                'Date (Oldest first)',
+              ),
+              _buildSortOption(
+                ctx,
+                controller,
+                'amount_desc',
+                'Amount (Highest first)',
+              ),
+              _buildSortOption(
+                ctx,
+                controller,
+                'amount_asc',
+                'Amount (Lowest first)',
+              ),
               _buildSortOption(ctx, controller, 'title_asc', 'Title (A to Z)'),
             ],
           ),
@@ -363,7 +424,12 @@ class _ExpenseListViewState extends State<ExpenseListView> {
     );
   }
 
-  Widget _buildSortOption(BuildContext ctx, ExpenseController controller, String key, String label) {
+  Widget _buildSortOption(
+    BuildContext ctx,
+    ExpenseController controller,
+    String key,
+    String label,
+  ) {
     return Obx(() {
       final isSel = controller.sortBy.value == key;
       final accentColor = AppColors.adaptiveAccent(ctx);
@@ -376,7 +442,9 @@ class _ExpenseListViewState extends State<ExpenseListView> {
             color: isSel ? accentColor : AppColors.adaptiveTextPrimary(ctx),
           ),
         ),
-        trailing: isSel ? Icon(Icons.check_circle_rounded, color: accentColor, size: 20) : null,
+        trailing: isSel
+            ? Icon(Icons.check_circle_rounded, color: accentColor, size: 20)
+            : null,
         onTap: () {
           controller.onSortChanged(key);
           Navigator.pop(ctx);

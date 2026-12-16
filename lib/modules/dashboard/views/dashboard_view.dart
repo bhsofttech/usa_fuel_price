@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:usa_gas_price/google_ads_controller.dart';
+import 'package:usa_gas_price/modules/financial_analytics/views/financial_analytics_view.dart';
 import 'package:usa_gas_price/routes/app_routes.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/custom_card.dart';
@@ -33,7 +36,11 @@ class DashboardView extends StatelessWidget {
                 gradient: AppColors.accentGradient,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.directions_car_filled_rounded, color: Colors.white, size: 17),
+              child: const Icon(
+                Icons.directions_car_filled_rounded,
+                color: Colors.white,
+                size: 17,
+              ),
             ),
             const SizedBox(width: 10),
             const Text('Dashboard'),
@@ -97,8 +104,13 @@ class DashboardView extends StatelessWidget {
             children: [
               // Unified Vehicle Scope + Active Vehicle Header Card
               CustomCard(
-                onTap: summary.activeVehicle != null && summary.activeVehicle!.id.isNotEmpty
-                    ? () => Get.toNamed(AppRoutes.vehicleDetail, arguments: summary.activeVehicle!.id)
+                onTap:
+                    summary.activeVehicle != null &&
+                        summary.activeVehicle!.id.isNotEmpty
+                    ? () => Get.toNamed(
+                        AppRoutes.vehicleDetail,
+                        arguments: summary.activeVehicle!.id,
+                      )
                     : null,
                 padding: const EdgeInsets.all(14),
                 child: Column(
@@ -120,28 +132,39 @@ class DashboardView extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.adaptiveTextSecondary(context),
+                                  color: AppColors.adaptiveTextSecondary(
+                                    context,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.adaptiveSurfaceVariant(context),
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: AppColors.adaptiveBorder(context)),
+                              border: Border.all(
+                                color: AppColors.adaptiveBorder(context),
+                              ),
                             ),
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<String>(
                                 value: controller.selectedVehicleId.value,
                                 isDense: true,
                                 borderRadius: BorderRadius.circular(14),
-                                dropdownColor: AppColors.adaptiveSurface(context),
+                                dropdownColor: AppColors.adaptiveSurface(
+                                  context,
+                                ),
                                 icon: Icon(
                                   Icons.keyboard_arrow_down_rounded,
                                   size: 18,
-                                  color: AppColors.adaptiveTextSecondary(context),
+                                  color: AppColors.adaptiveTextSecondary(
+                                    context,
+                                  ),
                                 ),
                                 style: TextStyle(
                                   fontSize: 12.5,
@@ -149,13 +172,20 @@ class DashboardView extends StatelessWidget {
                                   color: AppColors.adaptiveTextPrimary(context),
                                 ),
                                 items: [
-                                  const DropdownMenuItem(value: 'all', child: Text('All Vehicles')),
+                                  const DropdownMenuItem(
+                                    value: 'all',
+                                    child: Text('All Vehicles'),
+                                  ),
                                   ...controller.activeVehicles.map(
-                                    (v) => DropdownMenuItem(value: v.id, child: Text(v.name)),
+                                    (v) => DropdownMenuItem(
+                                      value: v.id,
+                                      child: Text(v.name),
+                                    ),
                                   ),
                                 ],
                                 onChanged: (val) {
-                                  if (val != null) controller.onVehicleChanged(val);
+                                  if (val != null)
+                                    controller.onVehicleChanged(val);
                                 },
                               ),
                             ),
@@ -163,16 +193,21 @@ class DashboardView extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Divider(height: 1, color: AppColors.adaptiveBorderSoft(context)),
+                      Divider(
+                        height: 1,
+                        color: AppColors.adaptiveBorderSoft(context),
+                      ),
                       const SizedBox(height: 12),
                     ],
-                    if (summary.activeVehicle != null && summary.activeVehicle!.id.isNotEmpty)
+                    if (summary.activeVehicle != null &&
+                        summary.activeVehicle!.id.isNotEmpty)
                       Row(
                         children: [
                           Container(
                             padding: const EdgeInsets.all(11),
                             decoration: BoxDecoration(
-                              color: AppColors.adaptiveAccent(context).withValues(alpha: 0.12),
+                              color: AppColors.adaptiveAccent(context)
+                                  .withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(13),
                             ),
                             child: Icon(
@@ -196,7 +231,9 @@ class DashboardView extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.adaptiveTextPrimary(context),
+                                    color: AppColors.adaptiveTextPrimary(
+                                      context,
+                                    ),
                                     letterSpacing: -0.2,
                                   ),
                                 ),
@@ -207,7 +244,9 @@ class DashboardView extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: AppColors.adaptiveTextSecondary(context),
+                                    color: AppColors.adaptiveTextSecondary(
+                                      context,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -215,7 +254,10 @@ class DashboardView extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.adaptiveSurfaceVariant(context),
                               borderRadius: BorderRadius.circular(10),
@@ -234,12 +276,18 @@ class DashboardView extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 1),
                                 Text(
-                                  AppFormatters.distance(summary.currentOdometer),
+                                  AppFormatters.distance(
+                                    summary.currentOdometer,
+                                  ),
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.adaptiveTextPrimary(context),
-                                    fontFeatures: const [FontFeature.tabularFigures()],
+                                    color: AppColors.adaptiveTextPrimary(
+                                      context,
+                                    ),
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -255,17 +303,21 @@ class DashboardView extends StatelessWidget {
               // Actionable Alerts
               Builder(
                 builder: (_) {
-                  if (!Get.isRegistered<ReminderController>()) return const SizedBox.shrink();
+                  if (!Get.isRegistered<ReminderController>())
+                    return const SizedBox.shrink();
                   final remCtrl = Get.find<ReminderController>();
                   final dueCount = remCtrl.reminders
-                      .where((r) => r.status == 'Overdue' || r.status == 'Due Soon')
+                      .where(
+                        (r) => r.status == 'Overdue' || r.status == 'Due Soon',
+                      )
                       .length;
                   if (dueCount == 0) return const SizedBox.shrink();
                   return _buildAlertBanner(
                     context,
                     icon: Icons.alarm_on_rounded,
                     color: AppColors.warning,
-                    message: '$dueCount maintenance reminder${dueCount == 1 ? '' : 's'} due soon or overdue',
+                    message:
+                        '$dueCount maintenance reminder${dueCount == 1 ? '' : 's'} due soon or overdue',
                     onTap: () => Get.toNamed(AppRoutes.reminderList),
                   );
                 },
@@ -282,7 +334,10 @@ class DashboardView extends StatelessWidget {
 
               // Hero Gradient Monthly Spending Card
               GestureDetector(
-                onTap: () => Get.toNamed(AppRoutes.financialAnalytics),
+                onTap: () => Get.find<GoogleAdsController>().navigateWithAd(
+                  nextPage: FinancialAnalyticsView(),
+                ),
+                //  Get.toNamed(AppRoutes.financialAnalytics),
                 child: Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
@@ -323,14 +378,23 @@ class DashboardView extends StatelessWidget {
                                 ),
                               ),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: (momUp ? AppColors.warning : AppColors.success)
-                                      .withValues(alpha: 0.22),
+                                  color:
+                                      (momUp
+                                              ? AppColors.warning
+                                              : AppColors.success)
+                                          .withValues(alpha: 0.22),
                                   borderRadius: BorderRadius.circular(20),
                                   border: Border.all(
-                                    color: (momUp ? AppColors.warning : AppColors.success)
-                                        .withValues(alpha: 0.45),
+                                    color:
+                                        (momUp
+                                                ? AppColors.warning
+                                                : AppColors.success)
+                                            .withValues(alpha: 0.45),
                                   ),
                                 ),
                                 child: Row(
@@ -363,7 +427,9 @@ class DashboardView extends StatelessWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            AppFormatters.currency(summary.currentMonthExpenses),
+                            AppFormatters.currency(
+                              summary.currentMonthExpenses,
+                            ),
                             style: const TextStyle(
                               fontSize: 31,
                               fontWeight: FontWeight.w800,
@@ -374,33 +440,45 @@ class DashboardView extends StatelessWidget {
                           ),
                           const SizedBox(height: 16),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.1),
+                              ),
                             ),
                             child: Row(
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'Year to Date',
                                         style: TextStyle(
                                           fontSize: 11,
-                                          color: Colors.white.withValues(alpha: 0.68),
+                                          color: Colors.white.withValues(
+                                            alpha: 0.68,
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        AppFormatters.currency(summary.currentYearExpenses),
+                                        AppFormatters.currency(
+                                          summary.currentYearExpenses,
+                                        ),
                                         style: const TextStyle(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w700,
                                           color: Colors.white,
-                                          fontFeatures: [FontFeature.tabularFigures()],
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures(),
+                                          ],
                                         ),
                                       ),
                                     ],
@@ -415,29 +493,36 @@ class DashboardView extends StatelessWidget {
                                   child: Padding(
                                     padding: const EdgeInsets.only(left: 14),
                                     child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         Expanded(
                                           child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
                                             children: [
                                               Text(
                                                 'Lifetime Spend',
                                                 style: TextStyle(
                                                   fontSize: 11,
-                                                  color: Colors.white.withValues(alpha: 0.68),
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.68),
                                                 ),
                                               ),
                                               const SizedBox(height: 2),
                                               Text(
-                                                AppFormatters.currency(summary.totalExpenses),
+                                                AppFormatters.currency(
+                                                  summary.totalExpenses,
+                                                ),
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
                                                   fontSize: 15,
                                                   fontWeight: FontWeight.w700,
                                                   color: Colors.white,
-                                                  fontFeatures: [FontFeature.tabularFigures()],
+                                                  fontFeatures: [
+                                                    FontFeature.tabularFigures(),
+                                                  ],
                                                 ),
                                               ),
                                             ],
@@ -446,7 +531,9 @@ class DashboardView extends StatelessWidget {
                                         Icon(
                                           Icons.arrow_forward_ios_rounded,
                                           size: 13,
-                                          color: Colors.white.withValues(alpha: 0.7),
+                                          color: Colors.white.withValues(
+                                            alpha: 0.7,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -513,7 +600,9 @@ class DashboardView extends StatelessWidget {
                   Expanded(
                     child: StatCard(
                       title: 'Service & Other',
-                      value: AppFormatters.currency(summary.totalGeneralExpenses),
+                      value: AppFormatters.currency(
+                        summary.totalGeneralExpenses,
+                      ),
                       icon: Icons.build_outlined,
                       iconColor: AppColors.maintenance,
                       iconBgColor: AppColors.adaptiveTintBg(
@@ -577,7 +666,10 @@ class DashboardView extends StatelessWidget {
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: CustomCard(
-                      onTap: () => Get.toNamed(AppRoutes.vehicleDetail, arguments: vs.vehicle.id),
+                      onTap: () => Get.toNamed(
+                        AppRoutes.vehicleDetail,
+                        arguments: vs.vehicle.id,
+                      ),
                       padding: const EdgeInsets.all(14),
                       child: Column(
                         children: [
@@ -586,7 +678,8 @@ class DashboardView extends StatelessWidget {
                               Container(
                                 padding: const EdgeInsets.all(9),
                                 decoration: BoxDecoration(
-                                  color: AppColors.adaptiveAccent(context).withValues(alpha: 0.12),
+                                  color: AppColors.adaptiveAccent(context)
+                                      .withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(11),
                                 ),
                                 child: Icon(
@@ -605,7 +698,9 @@ class DashboardView extends StatelessWidget {
                                       style: TextStyle(
                                         fontSize: 13.5,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.adaptiveTextPrimary(context),
+                                        color: AppColors.adaptiveTextPrimary(
+                                          context,
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(height: 2),
@@ -613,7 +708,9 @@ class DashboardView extends StatelessWidget {
                                       'Fuel: ${AppFormatters.currency(vs.totalFuelExpense)} • Other: ${AppFormatters.currency(vs.totalGeneralExpense)}',
                                       style: TextStyle(
                                         fontSize: 11.5,
-                                        color: AppColors.adaptiveTextSecondary(context),
+                                        color: AppColors.adaptiveTextSecondary(
+                                          context,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -627,12 +724,17 @@ class DashboardView extends StatelessWidget {
                                     style: TextStyle(
                                       fontSize: 14.5,
                                       fontWeight: FontWeight.w800,
-                                      color: AppColors.adaptiveTextPrimary(context),
-                                      fontFeatures: const [FontFeature.tabularFigures()],
+                                      color: AppColors.adaptiveTextPrimary(
+                                        context,
+                                      ),
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
                                     ),
                                   ),
                                   StatusPill(
-                                    label: '${(share * 100).toStringAsFixed(0)}%',
+                                    label:
+                                        '${(share * 100).toStringAsFixed(0)}%',
                                     color: AppColors.adaptiveAccent(context),
                                     compact: true,
                                   ),
@@ -646,7 +748,9 @@ class DashboardView extends StatelessWidget {
                             child: LinearProgressIndicator(
                               value: share,
                               minHeight: 5,
-                              backgroundColor: AppColors.adaptiveSurfaceVariant(context),
+                              backgroundColor: AppColors.adaptiveSurfaceVariant(
+                                context,
+                              ),
                               valueColor: AlwaysStoppedAnimation<Color>(
                                 AppColors.adaptiveAccent(context),
                               ),

@@ -1,7 +1,10 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:usa_gas_price/google_ads_controller.dart';
+
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/formatters.dart';
@@ -58,28 +61,44 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
   @override
   void initState() {
     super.initState();
-    final v = widget.vehicleToEdit ?? (Get.arguments is VehicleModel ? Get.arguments as VehicleModel : null);
+    final v =
+        widget.vehicleToEdit ??
+        (Get.arguments is VehicleModel ? Get.arguments as VehicleModel : null);
     _nameManuallyEdited = v != null;
 
     _nameController = TextEditingController(text: v?.name ?? '');
     _makeController = TextEditingController(text: v?.make ?? '');
     _modelController = TextEditingController(text: v?.model ?? '');
-    _yearController = TextEditingController(text: v != null ? v.year.toString() : DateTime.now().year.toString());
+    _yearController = TextEditingController(
+      text: v != null ? v.year.toString() : DateTime.now().year.toString(),
+    );
     _trimController = TextEditingController(text: v?.trim ?? '');
-    _licensePlateController = TextEditingController(text: v?.licensePlate ?? '');
+    _licensePlateController = TextEditingController(
+      text: v?.licensePlate ?? '',
+    );
     _vinController = TextEditingController(text: v?.vin ?? '');
     _colorController = TextEditingController(text: v?.color ?? '');
-    _purchasePriceController = TextEditingController(text: v?.purchasePrice != null ? v!.purchasePrice!.toStringAsFixed(2) : '');
-    _odometerController = TextEditingController(
-      text: v != null && v.currentOdometer > 0 ? v.currentOdometer.toStringAsFixed(0) : '',
+    _purchasePriceController = TextEditingController(
+      text: v?.purchasePrice != null
+          ? v!.purchasePrice!.toStringAsFixed(2)
+          : '',
     );
-    _engineCapacityController = TextEditingController(text: v?.engineCapacity ?? '');
+    _odometerController = TextEditingController(
+      text: v != null && v.currentOdometer > 0
+          ? v.currentOdometer.toStringAsFixed(0)
+          : '',
+    );
+    _engineCapacityController = TextEditingController(
+      text: v?.engineCapacity ?? '',
+    );
     _notesController = TextEditingController(text: v?.notes ?? '');
 
     _selectedVehicleType = v?.vehicleType ?? AppConstants.vehicleTypes.first;
     _selectedFuelType = AppConstants.normalizeFuelType(v?.fuelType);
-    _selectedTransmission = v?.transmission ?? AppConstants.transmissionTypes.first;
-    _selectedOwnershipType = v?.ownershipType ?? AppConstants.ownershipTypes.first;
+    _selectedTransmission =
+        v?.transmission ?? AppConstants.transmissionTypes.first;
+    _selectedOwnershipType =
+        v?.ownershipType ?? AppConstants.ownershipTypes.first;
     _selectedPlateState = v?.plateState;
     _selectedTitleStatus = v?.titleStatus;
     if (v?.purchaseDate != null && v!.purchaseDate!.isNotEmpty) {
@@ -91,7 +110,8 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
     _photoPath = v?.photoPath;
     _isDefault = v?.isDefault ?? false;
 
-    _expandOptional = v != null &&
+    _expandOptional =
+        v != null &&
         ((v.trim?.isNotEmpty ?? false) ||
             (v.vin?.isNotEmpty ?? false) ||
             (v.color?.isNotEmpty ?? false) ||
@@ -121,7 +141,10 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
   }
 
   Future<void> _pickPhoto() async {
-    final path = await ImagePickerService.instance.showImageSourceDialog(context, prefix: 'veh');
+    final path = await ImagePickerService.instance.showImageSourceDialog(
+      context,
+      prefix: 'veh',
+    );
     if (path != null && mounted) {
       setState(() => _photoPath = path);
     }
@@ -132,7 +155,11 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
     final yr = _yearController.text.trim();
     final mk = _makeController.text.trim();
     final md = _modelController.text.trim();
-    final parts = [if (mk.isNotEmpty || md.isNotEmpty) yr, mk, md].where((s) => s.isNotEmpty).toList();
+    final parts = [
+      if (mk.isNotEmpty || md.isNotEmpty) yr,
+      mk,
+      md,
+    ].where((s) => s.isNotEmpty).toList();
     _nameController.text = parts.join(' ');
   }
 
@@ -143,15 +170,21 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
     if (!_formKey.currentState!.validate()) return;
 
     final controller = Get.find<VehicleController>();
-    final v = widget.vehicleToEdit ?? (Get.arguments is VehicleModel ? Get.arguments as VehicleModel : null);
+    final v =
+        widget.vehicleToEdit ??
+        (Get.arguments is VehicleModel ? Get.arguments as VehicleModel : null);
     final plate = _licensePlateController.text.trim().toUpperCase();
 
-    final isDuplicate = await controller.isLicensePlateDuplicate(plate, excludeId: v?.id);
+    final isDuplicate = await controller.isLicensePlateDuplicate(
+      plate,
+      excludeId: v?.id,
+    );
     if (isDuplicate) {
       if (!mounted) return;
       final proceed = await ConfirmationDialog.show(
         title: 'Duplicate License Plate',
-        message: 'A vehicle with license plate "$plate" already exists. Do you still want to save?',
+        message:
+            'A vehicle with license plate "$plate" already exists. Do you still want to save?',
         confirmText: 'Save Anyway',
         onConfirm: () {},
       );
@@ -173,12 +206,15 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
       licensePlate: plate,
       vin: _vinController.text.trim(),
       color: _colorController.text.trim(),
-      purchaseDate: _purchaseDate != null ? AppFormatters.dateToIso(_purchaseDate!) : null,
+      purchaseDate: _purchaseDate != null
+          ? AppFormatters.dateToIso(_purchaseDate!)
+          : null,
       purchasePrice: double.tryParse(_purchasePriceController.text.trim()),
       currentOdometer: double.tryParse(_odometerController.text.trim()) ?? 0.0,
       engineCapacity: _engineCapacityController.text.trim(),
       transmission: _selectedTransmission,
-      ownershipType: _selectedOwnershipType ?? AppConstants.ownershipTypes.first,
+      ownershipType:
+          _selectedOwnershipType ?? AppConstants.ownershipTypes.first,
       photoPath: _photoPath,
       notes: _notesController.text.trim(),
       isDefault: _isDefault,
@@ -189,20 +225,25 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
     if (!mounted) return;
     setState(() => _isSaving = false);
     if (success) {
-      Get.back();
+      Get.find<GoogleAdsController>().navigateWithAd(
+        onAction: () {
+          Get.back();
+        },
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isEditing = (widget.vehicleToEdit ?? (Get.arguments is VehicleModel ? Get.arguments : null)) != null;
+    final isEditing =
+        (widget.vehicleToEdit ??
+            (Get.arguments is VehicleModel ? Get.arguments : null)) !=
+        null;
     final hasPhoto = _photoPath != null && File(_photoPath!).existsSync();
     final accentColor = AppColors.adaptiveAccent(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(isEditing ? 'Edit Vehicle' : 'Add Vehicle'),
-      ),
+      appBar: AppBar(title: Text(isEditing ? 'Edit Vehicle' : 'Add Vehicle')),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -231,7 +272,9 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                                     begin: Alignment.topLeft,
                                     end: Alignment.bottomRight,
                                   ),
-                            color: hasPhoto ? AppColors.adaptiveSurfaceVariant(context) : null,
+                            color: hasPhoto
+                                ? AppColors.adaptiveSurfaceVariant(context)
+                                : null,
                             borderRadius: BorderRadius.circular(22),
                             border: Border.all(
                               color: accentColor.withValues(alpha: 0.25),
@@ -283,7 +326,9 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    hasPhoto ? 'Tap photo to replace vehicle image' : 'Add a vehicle photo (optional)',
+                    hasPhoto
+                        ? 'Tap photo to replace vehicle image'
+                        : 'Add a vehicle photo (optional)',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
@@ -336,23 +381,32 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                 ),
                 if (!isEditing)
                   QuickSuggestionChips(
-                    options: ['Standard Auto', 'EV Auto', 'Hybrid Auto', 'Truck & Utility', 'Family SUV']
-                        .map(
-                          (mk) => QuickChipOption(
-                            label: mk,
-                            selected: _makeController.text.trim().toLowerCase() == mk.toLowerCase(),
-                            onTap: () => setState(() {
-                              _makeController.text = mk;
-                              if (mk == 'EV Auto') {
-                                _selectedFuelType = 'Electric';
-                              } else if (mk == 'Hybrid Auto') {
-                                _selectedFuelType = 'Hybrid';
-                              }
-                              _syncAutoVehicleName();
-                            }),
-                          ),
-                        )
-                        .toList(),
+                    options:
+                        [
+                              'Standard Auto',
+                              'EV Auto',
+                              'Hybrid Auto',
+                              'Truck & Utility',
+                              'Family SUV',
+                            ]
+                            .map(
+                              (mk) => QuickChipOption(
+                                label: mk,
+                                selected:
+                                    _makeController.text.trim().toLowerCase() ==
+                                    mk.toLowerCase(),
+                                onTap: () => setState(() {
+                                  _makeController.text = mk;
+                                  if (mk == 'EV Auto') {
+                                    _selectedFuelType = 'Electric';
+                                  } else if (mk == 'Hybrid Auto') {
+                                    _selectedFuelType = 'Hybrid';
+                                  }
+                                  _syncAutoVehicleName();
+                                }),
+                              ),
+                            )
+                            .toList(),
                   ),
                 const SizedBox(height: 12),
                 CustomTextField(
@@ -360,7 +414,8 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                   hint: 'Auto-fills from Year Make Model (optional custom)',
                   controller: _nameController,
                   isRequired: true,
-                  onChanged: (val) => _nameManuallyEdited = val.trim().isNotEmpty,
+                  onChanged: (val) =>
+                      _nameManuallyEdited = val.trim().isNotEmpty,
                   validator: (v) => AppValidators.required(v, 'Vehicle name'),
                 ),
                 const SizedBox(height: 12),
@@ -374,7 +429,9 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                         controller: _yearController,
                         isRequired: true,
                         keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
                         onChanged: (_) => _syncAutoVehicleName(),
                         validator: AppValidators.modelYear,
                       ),
@@ -384,11 +441,18 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                       flex: 2,
                       child: CustomDropdown<String>(
                         label: 'State',
-                        value: AppConstants.usStates.contains(_selectedPlateState) ? _selectedPlateState : null,
+                        value:
+                            AppConstants.usStates.contains(_selectedPlateState)
+                            ? _selectedPlateState
+                            : null,
                         items: AppConstants.usStates
-                            .map((st) => DropdownMenuItem(value: st, child: Text(st)))
+                            .map(
+                              (st) =>
+                                  DropdownMenuItem(value: st, child: Text(st)),
+                            )
                             .toList(),
-                        onChanged: (val) => setState(() => _selectedPlateState = val),
+                        onChanged: (val) =>
+                            setState(() => _selectedPlateState = val),
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -412,9 +476,12 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                         label: 'Vehicle Type',
                         value: _selectedVehicleType,
                         items: AppConstants.vehicleTypes
-                            .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                            .map(
+                              (t) => DropdownMenuItem(value: t, child: Text(t)),
+                            )
                             .toList(),
-                        onChanged: (val) => setState(() => _selectedVehicleType = val),
+                        onChanged: (val) =>
+                            setState(() => _selectedVehicleType = val),
                         isRequired: true,
                       ),
                     ),
@@ -424,9 +491,12 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                         label: 'Fuel Type',
                         value: _selectedFuelType,
                         items: AppConstants.fuelTypes
-                            .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                            .map(
+                              (t) => DropdownMenuItem(value: t, child: Text(t)),
+                            )
                             .toList(),
-                        onChanged: (val) => setState(() => _selectedFuelType = val),
+                        onChanged: (val) =>
+                            setState(() => _selectedFuelType = val),
                         isRequired: true,
                       ),
                     ),
@@ -437,13 +507,24 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                   label: 'Current Odometer Reading',
                   hint: '0 (leave blank for new car)',
                   controller: _odometerController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d*'))],
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d*')),
+                  ],
                   validator: (v) => (v == null || v.trim().isEmpty)
                       ? null
-                      : AppValidators.positiveNumber(v, 'Current odometer', allowZero: true),
+                      : AppValidators.positiveNumber(
+                          v,
+                          'Current odometer',
+                          allowZero: true,
+                        ),
                   suffixIcon: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 14,
+                    ),
                     child: Text(
                       AppFormatters.distanceUnit,
                       style: TextStyle(
@@ -455,7 +536,10 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Divider(height: 1, color: AppColors.adaptiveBorderSoft(context)),
+                Divider(
+                  height: 1,
+                  color: AppColors.adaptiveBorderSoft(context),
+                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
@@ -468,7 +552,10 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                   ),
                   subtitle: Text(
                     'Pre-selects this vehicle when logging fuel or expenses',
-                    style: TextStyle(fontSize: 12, color: AppColors.adaptiveTextMuted(context)),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.adaptiveTextMuted(context),
+                    ),
                   ),
                   value: _isDefault,
                   onChanged: (val) => setState(() => _isDefault = val),
@@ -483,7 +570,10 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
               child: ExpansionTile(
                 initiallyExpanded: _expandOptional,
                 shape: const Border(),
-                tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                tilePadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                 leading: Container(
                   padding: const EdgeInsets.all(8),
@@ -507,7 +597,10 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                 ),
                 subtitle: Text(
                   'Trim, VIN, color, transmission, purchase info',
-                  style: TextStyle(fontSize: 11.5, color: AppColors.adaptiveTextMuted(context)),
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.adaptiveTextMuted(context),
+                  ),
                 ),
                 children: [
                   Row(
@@ -539,46 +632,70 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                   ),
                   if (_vinController.text.trim().length == 17) ...[
                     const SizedBox(height: 6),
-                    Builder(builder: (_) {
-                      final vinText = _vinController.text.trim().toUpperCase();
-                      final validCheck = AppValidators.isValidNorthAmericanVinCheckDigit(vinText);
-                      final decodedYear = AppValidators.decodeVinModelYear(vinText);
-                      return Row(
-                        children: [
-                          Icon(
-                            validCheck ? Icons.verified_rounded : Icons.info_outline_rounded,
-                            size: 15,
-                            color: validCheck ? AppColors.success : AppColors.warning,
-                          ),
-                          const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  validCheck
-                                      ? 'US VIN check-digit verified${decodedYear != null ? ' • Model Year $decodedYear' : ''}'
-                                      : 'Check digit does not match standard US VIN${decodedYear != null ? ' (10th char suggests $decodedYear)' : ''}',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: validCheck ? AppColors.success : AppColors.warning,
-                                  ),
+                    Builder(
+                      builder: (_) {
+                        final vinText = _vinController.text
+                            .trim()
+                            .toUpperCase();
+                        final validCheck =
+                            AppValidators.isValidNorthAmericanVinCheckDigit(
+                              vinText,
+                            );
+                        final decodedYear = AppValidators.decodeVinModelYear(
+                          vinText,
+                        );
+                        return Row(
+                          children: [
+                            Icon(
+                              validCheck
+                                  ? Icons.verified_rounded
+                                  : Icons.info_outline_rounded,
+                              size: 15,
+                              color: validCheck
+                                  ? AppColors.success
+                                  : AppColors.warning,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                validCheck
+                                    ? 'US VIN check-digit verified${decodedYear != null ? ' • Model Year $decodedYear' : ''}'
+                                    : 'Check digit does not match standard US VIN${decodedYear != null ? ' (10th char suggests $decodedYear)' : ''}',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: validCheck
+                                      ? AppColors.success
+                                      : AppColors.warning,
                                 ),
                               ),
-                              if (decodedYear != null && _yearController.text.trim() != decodedYear.toString())
-                                TextButton(
-                                  onPressed: () => setState(() {
-                                    _yearController.text = decodedYear.toString();
-                                    _syncAutoVehicleName();
-                                  }),
-                                  style: TextButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    minimumSize: Size.zero,
-                                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            if (decodedYear != null &&
+                                _yearController.text.trim() !=
+                                    decodedYear.toString())
+                              TextButton(
+                                onPressed: () => setState(() {
+                                  _yearController.text = decodedYear.toString();
+                                  _syncAutoVehicleName();
+                                }),
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
                                   ),
-                                  child: Text('Use $decodedYear', style: const TextStyle(fontSize: 11.5)),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
                                 ),
-                        ],
-                      );
-                    }),
+                                child: Text(
+                                  'Use $decodedYear',
+                                  style: const TextStyle(fontSize: 11.5),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
                   ],
                   const SizedBox(height: 12),
                   Row(
@@ -588,9 +705,13 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                           label: 'Transmission',
                           value: _selectedTransmission,
                           items: AppConstants.transmissionTypes
-                              .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                              .map(
+                                (t) =>
+                                    DropdownMenuItem(value: t, child: Text(t)),
+                              )
                               .toList(),
-                          onChanged: (val) => setState(() => _selectedTransmission = val),
+                          onChanged: (val) =>
+                              setState(() => _selectedTransmission = val),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -611,22 +732,33 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                           label: 'Ownership Type',
                           value: _selectedOwnershipType,
                           items: AppConstants.ownershipTypes
-                              .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                              .map(
+                                (t) =>
+                                    DropdownMenuItem(value: t, child: Text(t)),
+                              )
                               .toList(),
-                          onChanged: (val) => setState(() => _selectedOwnershipType = val),
+                          onChanged: (val) =>
+                              setState(() => _selectedOwnershipType = val),
                         ),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: CustomDropdown<String>(
                           label: 'Title Status',
-                          value: AppConstants.titleStatuses.contains(_selectedTitleStatus)
+                          value:
+                              AppConstants.titleStatuses.contains(
+                                _selectedTitleStatus,
+                              )
                               ? _selectedTitleStatus
                               : null,
                           items: AppConstants.titleStatuses
-                              .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                              .map(
+                                (t) =>
+                                    DropdownMenuItem(value: t, child: Text(t)),
+                              )
                               .toList(),
-                          onChanged: (val) => setState(() => _selectedTitleStatus = val),
+                          onChanged: (val) =>
+                              setState(() => _selectedTitleStatus = val),
                         ),
                       ),
                     ],
@@ -643,8 +775,9 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                           allowClear: true,
                           onChanged: (picked) => setState(() {
                             _purchaseDate = picked;
-                            _purchaseDateController.text =
-                                picked != null ? AppFormatters.date(picked) : '';
+                            _purchaseDateController.text = picked != null
+                                ? AppFormatters.date(picked)
+                                : '';
                           }),
                         ),
                       ),
@@ -654,12 +787,25 @@ class _AddEditVehicleViewState extends State<AddEditVehicleView> {
                           label: 'Purchase Price',
                           hint: '0.00',
                           controller: _purchasePriceController,
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d*'))],
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d+\.?\d*'),
+                            ),
+                          ],
                           validator: (v) =>
-                              AppValidators.optionalPositiveNumber(v, 'Purchase price', allowZero: true),
+                              AppValidators.optionalPositiveNumber(
+                                v,
+                                'Purchase price',
+                                allowZero: true,
+                              ),
                           prefixIcon: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 14,
+                            ),
                             child: Text(
                               AppFormatters.currencySymbol,
                               style: TextStyle(

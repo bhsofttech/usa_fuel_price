@@ -116,16 +116,14 @@ class _VehicleListViewState extends State<VehicleListView> {
                   message: hasFilter
                       ? 'No vehicles match your current search or filter.'
                       : 'Add your first vehicle to start tracking fuel, maintenance, and expenses.',
-                  actionText: hasFilter ? 'Clear Filters' : 'Add Vehicle',
-                  onAction: () {
-                    if (hasFilter) {
-                      _searchController.clear();
-                      controller.searchQuery.value = '';
-                      controller.onStatusFilterChanged('Active');
-                    } else {
-                      Get.toNamed(AppRoutes.addVehicle);
-                    }
-                  },
+                  actionText: hasFilter ? 'Clear Filters' : null,
+                  onAction: hasFilter
+                      ? () {
+                          _searchController.clear();
+                          controller.searchQuery.value = '';
+                          controller.onStatusFilterChanged('Active');
+                        }
+                      : null,
                 );
               }
 

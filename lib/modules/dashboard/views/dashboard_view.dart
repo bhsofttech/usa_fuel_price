@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:usa_gas_price/google_ads_controller.dart';
 import 'package:usa_gas_price/modules/financial_analytics/views/financial_analytics_view.dart';
+import 'package:usa_gas_price/modules/vehicles/views/add_edit_vehicle_view.dart';
 import 'package:usa_gas_price/routes/app_routes.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -86,7 +87,9 @@ class DashboardView extends StatelessWidget {
             title: 'Welcome to Car Expense Tracker',
             message: 'Add your first vehicle to start tracking fuel, maintenance, and ownership expenses.',
             actionText: 'Add Your First Vehicle',
-            onAction: () => Get.toNamed(AppRoutes.addVehicle),
+            onAction: () => Get.find<GoogleAdsController>().navigateWithAd(nextPage: AddEditVehicleView())
+            
+           // Get.toNamed(AppRoutes.addVehicle),
           );
         }
 

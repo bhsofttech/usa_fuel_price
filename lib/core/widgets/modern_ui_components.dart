@@ -807,10 +807,16 @@ class EmptyVehicleBanner extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.warningLight,
+        color: AppColors.adaptiveTintBg(
+          context,
+          AppColors.warningLight,
+          AppColors.warning,
+        ),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: AppColors.warning.withValues(alpha: 0.35),
+          color: AppColors.warning.withValues(
+            alpha: AppColors.isDark(context) ? 0.45 : 0.35,
+          ),
         ),
       ),
       child: Row(
@@ -824,9 +830,10 @@ class EmptyVehicleBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w500,
+                color: AppColors.adaptiveTextPrimary(context),
               ),
             ),
           ),

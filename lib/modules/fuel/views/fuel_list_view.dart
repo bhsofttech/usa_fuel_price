@@ -184,15 +184,13 @@ class _FuelListViewState extends State<FuelListView> {
                   message: hasFilter
                       ? 'No fuel records match your active search or filters.'
                       : 'Record your fill-ups to track gas prices, spending, and fuel economy.',
-                  actionText: hasFilter ? 'Clear Filters' : 'Add Fuel Record',
-                  onAction: () {
-                    if (hasFilter) {
-                      _searchController.clear();
-                      controller.clearFilters();
-                    } else {
-                      Get.toNamed(AppRoutes.addFuel);
-                    }
-                  },
+                  actionText: hasFilter ? 'Clear Filters' : null,
+                  onAction: hasFilter
+                      ? () {
+                          _searchController.clear();
+                          controller.clearFilters();
+                        }
+                      : null,
                 );
               }
 

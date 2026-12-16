@@ -197,15 +197,13 @@ class _ExpenseListViewState extends State<ExpenseListView> {
                   message: hasFilter
                       ? 'No expenses match your active search or filters.'
                       : 'Record repairs, maintenance, insurance, detailing and other vehicle costs.',
-                  actionText: hasFilter ? 'Clear Filters' : 'Add Expense',
-                  onAction: () {
-                    if (hasFilter) {
-                      _searchController.clear();
-                      controller.clearFilters();
-                    } else {
-                      Get.toNamed(AppRoutes.addExpense);
-                    }
-                  },
+                  actionText: hasFilter ? 'Clear Filters' : null,
+                  onAction: hasFilter
+                      ? () {
+                          _searchController.clear();
+                          controller.clearFilters();
+                        }
+                      : null,
                 );
               }
 

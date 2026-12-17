@@ -115,10 +115,7 @@ dependencies {
   implementation "com.google.firebase:firebase-messaging:22.0.0"
   implementation platform('com.google.firebase:firebase-bom:31.2.2')
 
-    // GMA Next-Gen SDK: only added when built with --dart-define USE_NEXT_GEN_SDK=true
-  if (useNextGen) {
-    implementation 'com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.6.0'
-  }
+    // GMA Next-Gen SDK is provided transitively by google_mobile_ads when USE_NEXT_GEN_SDK=true
 }
 
 // Exclude the legacy Google Mobile Ads SDK only for Next-Gen builds

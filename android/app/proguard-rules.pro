@@ -28,6 +28,9 @@
 # Google Mobile Ads Next-Gen SDK
 -keep class com.google.android.libraries.ads.mobile.sdk.** { *; }
 -dontwarn com.google.android.libraries.ads.mobile.sdk.**
+-keep class ads_mobile_sdk.** { *; }
+-dontwarn ads_mobile_sdk.**
+-keep class io.flutter.plugins.googlemobileads.** { *; }
 
 # Firebase
 -keep class com.google.firebase.** { *; }

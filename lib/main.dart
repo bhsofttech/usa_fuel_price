@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:usa_gas_price/google_ads_controller.dart';
 
 import 'core/constants/app_constants.dart';
@@ -16,11 +17,11 @@ import 'modules/main_nav/controllers/main_nav_controller.dart';
 import 'routes/app_pages.dart';
 import 'routes/app_routes.dart';
 
-const bool isTestMode = true;
+const bool isTestMode = false;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
- // await MobileAds.instance.initialize();
+  await MobileAds.instance.initialize();
 
   // Initialize Firebase before database/settings setup so startup issues elsewhere cannot block analytics
   await Firebase.initializeApp();

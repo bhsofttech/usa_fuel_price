@@ -32,7 +32,7 @@ class GoogleAdsController extends GetxController {
           : 'ca-app-pub-3940256099942544/4411468910';
     } else {
       return Platform.isAndroid
-          ? 'ca-app-pub-4857667495362688/4774421621'
+          ? 'ca-app-pub-4630063238239050/5354814040'
           : 'ca-app-pub-xxxxxxxx/interstitial_ios';
     }
   }
